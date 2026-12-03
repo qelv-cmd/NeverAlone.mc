@@ -1,0 +1,2500 @@
+```html
+<!DOCTYPE html>
+<html lang="ru" class="dark scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NeverAlone.mc — Выживание и события в Minecraft</title>
+  <!-- Подключение Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Подключение шрифтов Inter и JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap"
+    rel="stylesheet"
+  />
+  <!-- Конфигурация Tailwind с кастомными токенами и CSS-переменными акцента -->
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            obsidian: '#09090b',
+            graphite: '#111114',
+            surface: '#16161b',
+            accent: 'rgb(var(--accent-rgb) / <alpha-value>)',
+            'accent-soft': 'rgb(var(--accent-rgb) / 0.14)',
+            'accent-border': 'rgb(var(--accent-rgb) / 0.38)',
+          },
+          boxShadow: {
+            'accent-glow': '0 0 38px -6px rgb(var(--accent-rgb) / 0.45)',
+            'card-depth': '0 24px 50px -15px rgba(0, 0, 0, 0.78)',
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    /* CSS-переменные акцентной темы (по умолчанию Violet) */
+    :root {
+      --accent-rgb: 139 92 246;
+      --accent-hex: #8b5cf6;
+    }
+
+    body {
+      background-color: #09090b;
+      color: #f4f4f5;
+      font-family: 'Inter', system-ui, sans-serif;
+      overflow-x: hidden;
+    }
+
+    /* Анимированная обсидиановая сетка на фоне */
+    .bg-grid-pattern {
+      background-size: 44px 44px;
+      background-image:
+        linear-gradient(to right, rgba(255, 255, 255, 0.03) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(255, 255, 255, 0.03) 1px, transparent 1px);
+      animation: gridShift 28s linear infinite;
+    }
+
+    @keyframes gridShift {
+      0% {
+        background-position: 0 0;
+      }
+      100% {
+        background-position: 44px 44px;
+      }
+    }
+
+    /* Плавающие частицы в Hero-секции */
+    @keyframes floatParticle {
+      0%, 100% {
+        transform: translateY(0px) scale(1);
+        opacity: 0.35;
+      }
+      50% {
+        transform: translateY(-22px) scale(1.25);
+        opacity: 0.85;
+      }
+    }
+
+    .particle {
+      animation: floatParticle var(--dur, 6s) ease-in-out infinite;
+      animation-delay: var(--delay, 0s);
+    }
+
+    /* Glassmorphism карточки */
+    .glass-card {
+      background: linear-gradient(145deg, rgba(22, 22, 27, 0.85), rgba(14, 14, 18, 0.74));
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+                  border-color 0.28s ease,
+                  box-shadow 0.28s ease;
+    }
+
+    .glass-card:hover {
+      transform: translateY(-4px);
+      border-color: rgb(var(--accent-rgb) / 0.48);
+      box-shadow: 0 22px 45px -18px rgba(0, 0, 0, 0.85), 0 0 30px -10px rgb(var(--accent-rgb) / 0.32);
+    }
+
+    /* Плавное появление при прокрутке */
+    .reveal {
+      opacity: 0;
+      transform: translateY(18px);
+      transition: opacity 0.6s ease, transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .reveal.is-visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    /* Анимация аккордеона FAQ */
+    .faq-answer {
+      display: grid;
+      grid-template-rows: 0fr;
+      transition: grid-template-rows 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .faq-item[data-open="true"] .faq-answer {
+      grid-template-rows: 1fr;
+    }
+
+    .faq-answer-inner {
+      overflow: hidden;
+    }
+
+    .faq-chevron {
+      transition: transform 0.28s ease;
+    }
+
+    .faq-item[data-open="true"] .faq-chevron {
+      transform: rotate(180deg);
+    }
+
+    /* Окно чата Minecraft */
+    .mc-chat-box {
+      background: linear-gradient(180deg, rgba(9, 9, 11, 0.92), rgba(17, 17, 20, 0.96));
+      text-shadow: 1px 1px 0 rgba(0, 0, 0, 0.85);
+    }
+
+    /* Скрытие полосы прокрутки для горизонтальных списков */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+  </style>
+</head>
+<body class="bg-obsidian text-zinc-100 antialiased selection:bg-accent selection:text-white">
+  <!-- Декоративные фоновые слои -->
+  <div class="pointer-events-none fixed inset-0 z-0 bg-grid-pattern"></div>
+  <div
+    id="ambient-glow"
+    class="pointer-events-none fixed -top-44 left-1/2 z-0 h-[460px] w-[820px] -translate-x-1/2 rounded-full opacity-25 blur-[135px] transition-colors duration-500"
+    style="background-color: var(--accent-hex);"
+  ></div>
+
+  <!-- Toast-уведомление -->
+  <div
+    id="toast"
+    role="status"
+    aria-live="polite"
+    class="pointer-events-none fixed bottom-5 right-5 z-50 flex max-w-[calc(100vw-2.5rem)] translate-y-4 items-center gap-3 rounded-2xl border border-accent-border bg-graphite/95 px-4 py-3 text-sm font-medium text-white opacity-0 shadow-accent-glow backdrop-blur-md transition-all duration-300"
+  >
+    <span class="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-accent-soft text-accent">
+      <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.4">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+      </svg>
+    </span>
+    <span id="toast-text" class="truncate">IP скопирован: play.neveralone.mc</span>
+  </div>
+
+  <!-- 1. ШАПКА САЙТА (HEADER) -->
+  <header class="sticky top-0 z-40 border-b border-white/[0.07] bg-obsidian/85 backdrop-blur-xl">
+    <div class="mx-auto flex max-w-6xl items-center justify-between gap-2 px-3 py-3 sm:px-6">
+      <!-- Логотип строго NA + NeverAlone.mc + подпись MC 1.21.11 ONLY -->
+      <a href="#" class="group flex shrink-0 items-center gap-2.5 rounded-xl py-1 focus:outline-none">
+        <span
+          class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-accent-border bg-accent-soft font-mono text-sm font-bold tracking-tight text-accent transition-transform duration-300 group-hover:scale-105"
+        >
+          NA
+        </span>
+        <div class="flex flex-col leading-none">
+          <span class="text-sm font-bold tracking-tight text-white sm:text-base">
+            NeverAlone<span class="text-accent">.mc</span>
+          </span>
+          <span class="mt-0.5 font-mono text-[10px] text-zinc-400 sm:text-[11px]">MC 1.21.11 ONLY</span>
+        </div>
+      </a>
+
+      <!-- Навигация -->
+      <nav class="hidden items-center gap-5 text-sm font-medium text-zinc-300 lg:flex">
+        <a href="#about" class="transition-colors hover:text-white">О сервере</a>
+        <a href="#donations" class="transition-colors hover:text-white">Магазин</a>
+        <a href="#studio" class="transition-colors hover:text-white">Калькулятор</a>
+        <a href="#rules" class="transition-colors hover:text-white">Правила</a>
+        <a href="#faq" class="transition-colors hover:text-white">FAQ</a>
+      </nav>
+
+      <!-- Правая панель: переключатель акцента и кнопка быстрого заказа -->
+      <div class="flex shrink-0 items-center gap-2">
+        <!-- Переключатель акцентного цвета -->
+        <div class="flex items-center gap-1.5 rounded-full border border-white/10 bg-surface/90 px-2 py-1.5 sm:px-2.5">
+          <span class="hidden pl-1 text-[11px] font-medium text-zinc-400 xl:inline">Акцент:</span>
+          <div id="accent-switcher" class="flex items-center gap-1.5" role="group" aria-label="Выбор акцентного цвета">
+            <button
+              type="button"
+              data-accent="violet"
+              data-rgb="139 92 246"
+              data-hex="#8b5cf6"
+              title="Violet"
+              aria-label="Акцент Violet"
+              class="accent-btn h-4 w-4 rounded-full bg-violet-500 ring-2 ring-white ring-offset-2 ring-offset-surface transition-transform hover:scale-110 sm:h-4 sm:w-4"
+            ></button>
+            <button
+              type="button"
+              data-accent="emerald"
+              data-rgb="16 185 129"
+              data-hex="#10b981"
+              title="Emerald"
+              aria-label="Акцент Emerald"
+              class="accent-btn h-4 w-4 rounded-full bg-emerald-500 opacity-80 transition-all hover:scale-110 hover:opacity-100"
+            ></button>
+            <button
+              type="button"
+              data-accent="amber"
+              data-rgb="245 158 11"
+              data-hex="#f59e0b"
+              title="Amber"
+              aria-label="Акцент Amber"
+              class="accent-btn h-4 w-4 rounded-full bg-amber-500 opacity-80 transition-all hover:scale-110 hover:opacity-100"
+            ></button>
+            <button
+              type="button"
+              data-accent="cyan"
+              data-rgb="6 182 212"
+              data-hex="#06b6d4"
+              title="Cyan"
+              aria-label="Акцент Cyan"
+              class="accent-btn h-4 w-4 rounded-full bg-cyan-500 opacity-80 transition-all hover:scale-110 hover:opacity-100"
+            ></button>
+            <button
+              type="button"
+              data-accent="rose"
+              data-rgb="244 63 94"
+              data-hex="#f43f5e"
+              title="Rose"
+              aria-label="Акцент Rose"
+              class="accent-btn h-4 w-4 rounded-full bg-rose-500 opacity-80 transition-all hover:scale-110 hover:opacity-100"
+            ></button>
+          </div>
+        </div>
+
+        <!-- Кнопка быстрого заказа -->
+        <button
+          id="header-order-btn"
+          type="button"
+          class="flex items-center gap-1.5 rounded-full border border-accent-border bg-accent-soft px-3 py-1.5 text-xs font-semibold text-white transition-all hover:bg-accent sm:px-3.5"
+        >
+          <svg class="h-3.5 w-3.5 text-accent transition-colors group-hover:text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z" />
+          </svg>
+          <span>Заказ</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="relative z-10">
+    <!-- 2. HERO-СЕКЦИЯ (строго без счётчиков онлайна и без упоминания версии) -->
+    <section class="relative mx-auto max-w-6xl overflow-hidden px-4 pb-16 pt-12 sm:px-6 sm:pb-24 sm:pt-20">
+      <!-- Декоративные плавающие частицы -->
+      <div class="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
+        <span class="particle absolute left-[12%] top-[18%] h-2 w-2 rounded-full bg-accent/60 blur-[1px]" style="--dur: 5.5s; --delay: 0s;"></span>
+        <span class="particle absolute right-[15%] top-[24%] h-2.5 w-2.5 rounded-full bg-accent/50 blur-[1px]" style="--dur: 7s; --delay: 1.2s;"></span>
+        <span class="particle absolute left-[24%] bottom-[22%] h-1.5 w-1.5 rounded-full bg-white/40" style="--dur: 6.2s; --delay: 0.7s;"></span>
+        <span class="particle absolute right-[22%] bottom-[26%] h-2 w-2 rounded-full bg-accent/60" style="--dur: 5.8s; --delay: 2.1s;"></span>
+      </div>
+
+      <div class="relative mx-auto max-w-3xl text-center">
+        <div
+          class="mb-6 inline-flex items-center gap-2 rounded-full border border-white/10 bg-surface/90 px-4 py-1.5 text-xs font-medium text-zinc-300 shadow-lg backdrop-blur-md sm:text-sm"
+        >
+          <span class="h-2 w-2 rounded-full bg-accent"></span>
+          <span class="font-mono">Уютное выживание и события • Java Edition</span>
+        </div>
+
+        <h1 class="text-4xl font-extrabold tracking-tight text-white sm:text-6xl lg:text-7xl">
+          NeverAlone<span class="text-accent">.mc</span>
+        </h1>
+
+        <p class="mx-auto mt-5 max-w-2xl text-base leading-relaxed text-zinc-400 sm:text-lg">
+          Честное выживание без pay-to-win перекосов, живая экономика, авторские события и дружное комьюнити.
+          Заходи с друзьями — здесь никто не остаётся один.
+        </p>
+
+        <!-- Кнопка копирования IP + быстрый переход в магазин + гид входа -->
+        <div class="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row sm:flex-wrap">
+          <button
+            id="copy-ip-btn"
+            type="button"
+            class="group flex w-full items-center justify-between gap-4 rounded-2xl border border-accent-border bg-graphite px-5 py-3.5 text-left shadow-accent-glow transition-all duration-200 hover:bg-surface active:scale-[0.99] sm:w-auto sm:min-w-[285px]"
+          >
+            <div>
+              <span class="block text-[11px] font-medium uppercase tracking-wider text-zinc-400">
+                Нажмите, чтобы скопировать IP
+              </span>
+              <span id="server-ip" class="font-mono text-base font-bold text-white sm:text-lg">
+                play.neveralone.mc
+              </span>
+            </div>
+            <span
+              class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-accent text-white transition-transform duration-200 group-hover:scale-105"
+              title="Скопировать IP"
+            >
+              <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+                <path
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"
+                />
+              </svg>
+            </span>
+          </button>
+
+          <div class="flex w-full items-center justify-center gap-3 sm:w-auto">
+            <a
+              href="#donations"
+              class="flex-1 rounded-2xl bg-accent px-5 py-4 text-center text-sm font-semibold text-white shadow-accent-glow transition-all hover:brightness-110 active:scale-[0.99] sm:flex-initial"
+            >
+              Перейти в магазин
+            </a>
+            <button
+              id="open-guide-btn"
+              type="button"
+              class="flex-1 rounded-2xl border border-white/10 bg-surface/90 px-5 py-4 text-center text-sm font-semibold text-zinc-200 transition-all hover:border-accent-border hover:bg-surface active:scale-[0.99] sm:flex-initial"
+            >
+              Как начать играть
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. БЛОК «ПОЧЕМУ NEVERALONE.MC» + ПРОФИЛЬНЫЙ БАННЕР СТАНДАРТА ВЕРСИИ -->
+    <section id="about" class="reveal mx-auto max-w-6xl px-4 py-6 sm:px-6 sm:py-10">
+      <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <!-- Карточка 1 -->
+        <div class="glass-card rounded-3xl p-5">
+          <div class="flex h-11 w-11 items-center justify-center rounded-2xl bg-accent-soft text-accent">
+            <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
+            </svg>
+          </div>
+          <h2 class="mt-4 text-base font-bold text-white">Честный баланс без P2W</h2>
+          <p class="mt-1.5 text-xs leading-relaxed text-zinc-400">
+            Никаких имбовых мечей и брони из доната. Привилегии дают комфорт, слоты привата и команды, не ломая PvP.
+          </p>
+        </div>
+
+        <!-- Карточка 2 -->
+        <div class="glass-card rounded-3xl p-5">
+          <div class="flex h-11 w-11 items-center justify-center rounded-2xl bg-accent-soft text-accent">
+            <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" />
+            </svg>
+          </div>
+          <h2 class="mt-4 text-base font-bold text-white">Стабильный TPS 20.0</h2>
+          <p class="mt-1.5 text-xs leading-relaxed text-zinc-400">
+            Выделенное железо, оптимизированное ядро и регулярные автобэкапы обеспечивают плавный геймплей без фризов.
+          </p>
+        </div>
+
+        <!-- Карточка 3 -->
+        <div class="glass-card rounded-3xl p-5">
+          <div class="flex h-11 w-11 items-center justify-center rounded-2xl bg-accent-soft text-accent">
+            <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+            </svg>
+          </div>
+          <h2 class="mt-4 text-base font-bold text-white">Живая экономика</h2>
+          <p class="mt-1.5 text-xs leading-relaxed text-zinc-400">
+            Аукционы между игроками, торговые лавки на спавне, скупщик ресурсов и сбалансированная внутриигровая валюта.
+          </p>
+        </div>
+
+        <!-- Карточка 4 -->
+        <div class="glass-card rounded-3xl p-5">
+          <div class="flex h-11 w-11 items-center justify-center rounded-2xl bg-accent-soft text-accent">
+            <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M17.657 18.657A8 8 0 016.343 7.343S7 9 9 10c0-2 .5-5 2.986-7C14 5 16.09 5.777 17.656 7.343A7.975 7.975 0 0120 13a7.975 7.975 0 01-2.343 5.657z" />
+            </svg>
+          </div>
+          <h2 class="mt-4 text-base font-bold text-white">Серверные события</h2>
+          <p class="mt-1.5 text-xs leading-relaxed text-zinc-400">
+            Регулярные ивенты, древние реликвии, поиск сокровищ и совместные экспедиции для соло-игроков и кланов.
+          </p>
+        </div>
+      </div>
+
+      <!-- Профильный баннер стандарта версии (единственное место в основном контенте с 1.21.11) -->
+      <div
+        id="version-focus"
+        class="glass-card relative mt-6 overflow-hidden rounded-3xl border-accent-border p-6 sm:p-8"
+      >
+        <div class="flex flex-col justify-between gap-6 lg:flex-row lg:items-center">
+          <div class="max-w-3xl space-y-3">
+            <div class="inline-flex items-center gap-2 rounded-full bg-accent-soft px-3 py-1 font-mono text-xs font-semibold text-accent">
+              <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M5 12h14M12 5l7 7-7 7" />
+              </svg>
+              ЕДИНЫЙ СТАНДАРТ КЛИЕНТА
+            </div>
+            <h2 class="text-2xl font-bold tracking-tight text-white sm:text-3xl">
+              Сервер работает исключительно на Minecraft 1.21.11
+            </h2>
+            <p class="text-sm leading-relaxed text-zinc-300 sm:text-base">
+              Мы не используем трансляторы старых версий, чтобы механики мира, генерация, редстоун, хитбоксы и
+              серверные системы работали точно так, как задумано. Для входа выберите в лаунчере профиль
+              <span class="font-mono text-accent">Java Edition 1.21.11</span> (Fabric, Sodium и моды оптимизации
+              разрешены).
+            </p>
+          </div>
+
+          <div class="flex shrink-0 flex-col gap-2.5 rounded-2xl border border-white/10 bg-obsidian/70 p-4 font-mono text-xs sm:min-w-[270px]">
+            <div class="flex items-center justify-between gap-3 text-zinc-400">
+              <span>Клиент:</span>
+              <span class="font-semibold text-white">Java 1.21.11</span>
+            </div>
+            <div class="flex items-center justify-between gap-3 text-zinc-400">
+              <span>Старые версии:</span>
+              <span class="font-semibold text-rose-400">Не поддерживаются</span>
+            </div>
+            <div class="flex items-center justify-between gap-3 text-zinc-400">
+              <span>Доступ:</span>
+              <span class="font-semibold text-emerald-400">Лицензия / Аккаунт</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. РАСШИРЕННЫЙ МАГАЗИН: ПРИВИЛЕГИИ, УСЛУГИ И КЕЙСЫ -->
+    <section id="donations" class="reveal mx-auto max-w-6xl px-4 py-14 sm:px-6 sm:py-20">
+      <div class="flex flex-col justify-between gap-6 lg:flex-row lg:items-end">
+        <div>
+          <span class="font-mono text-xs font-semibold uppercase tracking-widest text-accent">
+            Поддержка проекта
+          </span>
+          <h2 class="mt-2 text-3xl font-bold tracking-tight text-white sm:text-4xl">
+            Привилегии, услуги и кейсы
+          </h2>
+          <p class="mt-2 max-w-xl text-sm text-zinc-400 sm:text-base">
+            Выбирайте постоянный статус, игровые услуги или кейсы с ключами реликвий. Промокоды применяются в окне
+            оформления.
+          </p>
+        </div>
+
+        <!-- Вкладки категорий (Tabs) -->
+        <div
+          class="no-scrollbar inline-flex max-w-full overflow-x-auto self-start rounded-2xl border border-white/10 bg-surface p-1.5"
+          role="tablist"
+          aria-label="Категории товаров"
+        >
+          <button
+            id="tab-ranks"
+            type="button"
+            role="tab"
+            aria-selected="true"
+            class="tab-btn shrink-0 rounded-xl bg-accent px-4 py-2 text-sm font-semibold text-white shadow transition-all"
+          >
+            Привилегии
+          </button>
+          <button
+            id="tab-services"
+            type="button"
+            role="tab"
+            aria-selected="false"
+            class="tab-btn shrink-0 rounded-xl px-4 py-2 text-sm font-semibold text-zinc-400 transition-all hover:text-white"
+          >
+            Услуги
+          </button>
+          <button
+            id="tab-cases"
+            type="button"
+            role="tab"
+            aria-selected="false"
+            class="tab-btn shrink-0 rounded-xl px-4 py-2 text-sm font-semibold text-zinc-400 transition-all hover:text-white"
+          >
+            Кейсы и ключи
+          </button>
+        </div>
+      </div>
+
+      <!-- ВКЛАДКА 1: ПРИВИЛЕГИИ (6 карточек + кнопка сравнительной таблицы) -->
+      <div id="panel-ranks" class="mt-8 space-y-6">
+        <div class="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
+          <!-- 1. Странник — 149 ₽ -->
+          <article class="glass-card flex flex-col justify-between rounded-3xl p-6">
+            <div>
+              <div class="flex items-center justify-between gap-2">
+                <span class="rounded-lg bg-white/[0.06] px-2.5 py-1 font-mono text-xs text-zinc-300">
+                  TRAVELER
+                </span>
+                <span class="text-xs text-zinc-500">Навсегда</span>
+              </div>
+              <h3 class="mt-4 text-xl font-bold text-white">Странник</h3>
+              <div class="mt-2 font-mono text-3xl font-extrabold text-white">149 ₽</div>
+              <p class="mt-2 text-xs leading-relaxed text-zinc-400">
+                Базовый статус для комфортного старта и удобного управления приватами.
+              </p>
+              <ul class="mt-5 space-y-2.5 border-t border-white/[0.07] pt-4 text-sm text-zinc-300">
+                <li class="flex items-start gap-2">
+                  <span class="mt-0.5 text-accent">✓</span>
+                  <span>До <strong class="font-semibold text-white">3 точек дома</strong> (<code class="font-mono text-xs text-zinc-400">/sethome</code>)</span>
+                </li>
+                <li class="flex items-start gap-2">
+                  <span class="mt-0.5 text-accent">✓</span>
+                  <span>Дистанционный эндер-сундук (<code class="font-mono text-xs text-zinc-400">/ec</code>)</span>
+                </li>
+                <li class="flex items-start gap-2">
+                  <span class="mt-0.5 text-accent">✓</span>
+                  <span>Приват до <strong class="font-semibold text-white">5 регионов</strong> и префикс <span class="font-mono text-xs text-zinc-200">[Странник]</span></span>
+                </li>
+              </ul>
+            </div>
+            <button
+              type="button"
+              data-buy-name="Странник"
+              data-buy-price="149"
+              data-buy-type="Привилегия • Навсегда"
+              class="buy-trigger mt-7 w-full rounded-2xl border border-white/15 bg-white/[0.06] px-4 py-3 text-sm font-semibold text-white transition-all hover:border-accent-border hover:bg-accent"
+            >
+              Купить за 149 ₽
+            </button>
+          </article>
+
+          <!-- 2. Страж — 349 ₽ -->
+          <article class="glass-card flex flex-col justify-between rounded-3xl p-6">
+            <div>
+              <div class="flex items-center justify-between gap-2">
+                <span class="rounded-lg bg-white/[0.06] px-2.5 py-1 font-mono text-xs text-zinc-300">
+                  WARDEN
+                </span>
+                <span class="text-xs text-zinc-500">Навсегда</span>
+              </div>
+              <h3 class="mt-4 text-xl font-bold text-white">Страж</h3>
+              <div class="mt-2 font-mono text-3xl font-extrabold text-white">349 ₽</div>
+              <p class="mt-2 text-xs leading-relaxed text-zinc-400">
+                Удобные команды крафта, личный варп и расширенные лимиты строительства.
+              </p>
+              <ul class="mt-5 space-y-2.5 border-t border-white/[0.07] pt-4 text-sm text-zinc-300">
+                <li class="flex items-start gap-2">
+                  <span class="mt-0.5 text-accent">✓</span>
+                  <span>Всё из статуса <strong class="font-semibold text-white">Странник</strong></span>
+                </li>
+                <li class="flex items-start gap-2">
+                  <span class="mt-0.5 text-accent">✓</span>
+                  <span>До <strong class="font-semibold text-white">6 точек дома</strong>, <code class="font-mono text-xs text-zinc-400">/craft</code> и <code class="font-mono text-xs text-zinc-400">/hat</code></span>
+                </li>
+                <li class="flex items-start gap-2">
+                  <span class="mt-0.5 text-accent">✓</span>
+                  <span>Приват до <strong class="font-semibold text-white">10 регионов</strong> и <strong class="font-semibold text-white">1 личный варп</strong></span>
+                </li>
+              </ul>
+            </div>
+            <button
+              type="button"
+              data-buy-name="Страж"
+              data-buy-price="349"
+              data-buy-type="Привилегия • Навсегда"
+              class="buy-trigger mt-7 w-full rounded-2xl border border-white/15 bg-white/[0.06] px-4 py-3 text-sm font-semibold text-white transition-all hover:border-accent-border hover:bg-accent"
+            >
+              Купить за 349 ₽
+            </button>
+          </article>
+
+          <!-- 3. Мифический — 699 ₽ (Хит сезона) -->
+          <article class="glass-card relative flex flex-col justify-between rounded-3xl border-accent-border p-6 shadow-accent-glow">
+            <div class="absolute -top-3 right-5 rounded-full bg-accent px-3 py-0.5 font-mono text-[11px] font-bold uppercase tracking-wider text-white">
+              Хит сезона
+            </div>
+            <div>
+              <div class="flex items-center justify-between gap-2">
+                <span class="rounded-lg bg-accent-soft px-2.5 py-1 font-mono text-xs font-semibold text-accent">
+                  MYTHIC
+                </span>
+                <span class="text-xs text-zinc-400">Навсегда</span>
+              </div>
+              <h3 class="mt-4 text-xl font-bold text-white">Мифический</h3>
+              <div class="mt-2 font-mono text-3xl font-extrabold text-white">699 ₽</div>
+              <p class="mt-2 text-xs leading-relaxed text-zinc-400">
+                Самый популярный выбор: восполнение сытости, цветной ник и ключ реликвий.
+              </p>
+              <ul class="mt-5 space-y-2.5 border-t border-white/[0.07] pt-4 text-sm text-zinc-300">
+                <li class="flex items-start gap-2">
+                  <span class="mt-0.5 text-accent">✓</span>
+                  <span>Всё из статуса <strong class="font-semibold text-white">Страж</strong></span>
+                </li>
+                <li class="flex items-start gap-2">
+                  <span class="mt-0.5 text-accent">✓</span>
+                  <span>До <strong class="font-semibold text-white">12 точек дома</strong>, <code class="font-mono text-xs text-zinc-400">/feed</code> и цветной ник</span>
+                </li>
+                <li class="flex items-start gap-2">
+                  <span class="mt-0.5 text-accent">✓</span>
+                  <span><strong class="font-semibold text-white">1 ключ от реликвий</strong> в подарок</span>
+                </li>
+              </ul>
+            </div>
+            <button
+              type="button"
+              data-buy-name="Мифический"
+              data-buy-price="699"
+              data-buy-type="Привилегия • Навсегда"
+              class="buy-trigger mt-7 w-full rounded-2xl bg-accent px-4 py-3 text-sm font-semibold text-white shadow-accent-glow transition-all hover:brightness-110"
+            >
+              Купить за 699 ₽
+            </button>
+          </article>
+
+          <!-- 4. Владыка — 1299 ₽ -->
+          <article class="glass-card flex flex-col justify-between rounded-3xl p-6">
+            <div>
+              <div class="flex items-center justify-between gap-2">
+                <span class="rounded-lg bg-white/[0.06] px-2.5 py-1 font-mono text-xs text-zinc-300">
+                  SOVEREIGN
+                </span>
+                <span class="text-xs text-zinc-500">Навсегда</span>
+              </div>
+              <h3 class="mt-4 text-xl font-bold text-white">Владыка</h3>
+              <div class="mt-2 font-mono text-3xl font-extrabold text-white">1299 ₽</div>
+              <p class="mt-2 text-xs leading-relaxed text-zinc-400">
+                Для организаторов кланов, владельцев магазинов и крупных фермеров.
+              </p>
+              <ul class="mt-5 space-y-2.5 border-t border-white/[0.07] pt-4 text-sm text-zinc-300">
+                <li class="flex items-start gap-2">
+                  <span class="mt-0.5 text-accent">✓</span>
+                  <span>Всё из статуса <strong class="font-semibold text-white">Мифический</strong></span>
+                </li>
+                <li class="flex items-start gap-2">
+                  <span class="mt-0.5 text-accent">✓</span>
+                  <span>До <strong class="font-semibold text-white">20 точек дома</strong> и быстрый крафт блоков (<code class="font-mono text-xs text-zinc-400">/condense</code>)</span>
+                </li>
+                <li class="flex items-start gap-2">
+                  <span class="mt-0.5 text-accent">✓</span>
+                  <span>Свой тег клана + <strong class="font-semibold text-white">2 ключа от реликвий</strong></span>
+                </li>
+              </ul>
+            </div>
+            <button
+              type="button"
+              data-buy-name="Владыка"
+              data-buy-price="1299"
+              data-buy-type="Привилегия • Навсегда"
+              class="buy-trigger mt-7 w-full rounded-2xl border border-white/15 bg-white/[0.06] px-4 py-3 text-sm font-semibold text-white transition-all hover:border-accent-border hover:bg-accent"
+            >
+              Купить за 1299 ₽
+            </button>
+          </article>
+
+          <!-- 5. Титан — 2190 ₽ -->
+          <article class="glass-card flex flex-col justify-between rounded-3xl p-6">
+            <div>
+              <div class="flex items-center justify-between gap-2">
+                <span class="rounded-lg bg-white/[0.06] px-2.5 py-1 font-mono text-xs text-zinc-300">
+                  TITAN
+                </span>
+                <span class="text-xs text-zinc-500">Навсегда</span>
+              </div>
+              <h3 class="mt-4 text-xl font-bold text-white">Титан</h3>
+              <div class="mt-2 font-mono text-3xl font-extrabold text-white">2190 ₽</div>
+              <p class="mt-2 text-xs leading-relaxed text-zinc-400">
+                Продвинутый ранг для масштабных проектов, экспедиций и торговли.
+              </p>
+              <ul class="mt-5 space-y-2.5 border-t border-white/[0.07] pt-4 text-sm text-zinc-300">
+                <li class="flex items-start gap-2">
+                  <span class="mt-0.5 text-accent">✓</span>
+                  <span>Всё из статуса <strong class="font-semibold text-white">Владыка</strong></span>
+                </li>
+                <li class="flex items-start gap-2">
+                  <span class="mt-0.5 text-accent">✓</span>
+                  <span>До <strong class="font-semibold text-white">30 точек дома</strong> и <strong class="font-semibold text-white">25 регионов</strong> привата</span>
+                </li>
+                <li class="flex items-start gap-2">
+                  <span class="mt-0.5 text-accent">✓</span>
+                  <span>Починка предмета (<code class="font-mono text-xs text-zinc-400">/repair</code>) раз в сутки + <strong class="font-semibold text-white">3 ключа</strong></span>
+                </li>
+              </ul>
+            </div>
+            <button
+              type="button"
+              data-buy-name="Титан"
+              data-buy-price="2190"
+              data-buy-type="Привилегия • Навсегда"
+              class="buy-trigger mt-7 w-full rounded-2xl border border-white/15 bg-white/[0.06] px-4 py-3 text-sm font-semibold text-white transition-all hover:border-accent-border hover:bg-accent"
+            >
+              Купить за 2190 ₽
+            </button>
+          </article>
+
+          <!-- 6. Легенда — 3490 ₽ -->
+          <article class="glass-card flex flex-col justify-between rounded-3xl p-6">
+            <div>
+              <div class="flex items-center justify-between gap-2">
+                <span class="rounded-lg bg-accent-soft px-2.5 py-1 font-mono text-xs font-semibold text-accent">
+                  LEGEND
+                </span>
+                <span class="text-xs text-zinc-400">Навсегда</span>
+              </div>
+              <h3 class="mt-4 text-xl font-bold text-white">Легенда</h3>
+              <div class="mt-2 font-mono text-3xl font-extrabold text-white">3490 ₽</div>
+              <p class="mt-2 text-xs leading-relaxed text-zinc-400">
+                Максимальный статус NeverAlone.mc с полным набором команд и набором ключей.
+              </p>
+              <ul class="mt-5 space-y-2.5 border-t border-white/[0.07] pt-4 text-sm text-zinc-300">
+                <li class="flex items-start gap-2">
+                  <span class="mt-0.5 text-accent">✓</span>
+                  <span>Все возможности статуса <strong class="font-semibold text-white">Титан</strong></span>
+                </li>
+                <li class="flex items-start gap-2">
+                  <span class="mt-0.5 text-accent">✓</span>
+                  <span>До <strong class="font-semibold text-white">50 точек дома</strong> и уникальный градиент ника</span>
+                </li>
+                <li class="flex items-start gap-2">
+                  <span class="mt-0.5 text-accent">✓</span>
+                  <span><strong class="font-semibold text-white">5 ключей реликвий</strong> + <strong class="font-semibold text-white">1 кейс исследователя</strong></span>
+                </li>
+              </ul>
+            </div>
+            <button
+              type="button"
+              data-buy-name="Легенда"
+              data-buy-price="3490"
+              data-buy-type="Привилегия • Навсегда"
+              class="buy-trigger mt-7 w-full rounded-2xl border border-white/15 bg-white/[0.06] px-4 py-3 text-sm font-semibold text-white transition-all hover:border-accent-border hover:bg-accent"
+            >
+              Купить за 3490 ₽
+            </button>
+          </article>
+        </div>
+
+        <!-- Кнопка раскрытия сравнительной таблицы привилегий -->
+        <div class="flex justify-center pt-2">
+          <button
+            id="toggle-compare-btn"
+            type="button"
+            aria-expanded="false"
+            class="inline-flex items-center gap-2 rounded-2xl border border-white/15 bg-surface/90 px-5 py-3 text-sm font-semibold text-zinc-200 transition-all hover:border-accent-border hover:text-white"
+          >
+            <span id="toggle-compare-label">Сравнить все привилегии</span>
+            <svg id="toggle-compare-icon" class="h-4 w-4 text-accent transition-transform duration-200" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
+            </svg>
+          </button>
+        </div>
+
+        <!-- Сравнительная таблица всех 6 привилегий -->
+        <div id="compare-table-wrap" class="hidden overflow-hidden rounded-3xl border border-white/10 bg-graphite/90">
+          <div class="overflow-x-auto">
+            <table class="w-full min-w-[680px] border-collapse text-left text-xs sm:text-sm">
+              <thead>
+                <tr class="border-b border-white/10 bg-surface/90 text-zinc-300">
+                  <th class="px-4 py-3.5 font-semibold">Возможность</th>
+                  <th class="px-3 py-3.5 text-center font-semibold">Странник</th>
+                  <th class="px-3 py-3.5 text-center font-semibold">Страж</th>
+                  <th class="px-3 py-3.5 text-center font-bold text-accent">Мифический</th>
+                  <th class="px-3 py-3.5 text-center font-semibold">Владыка</th>
+                  <th class="px-3 py-3.5 text-center font-semibold">Титан</th>
+                  <th class="px-3 py-3.5 text-center font-semibold">Легенда</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-white/[0.06] text-zinc-300">
+                <tr>
+                  <td class="px-4 py-3 text-zinc-400">Точки дома (<code class="font-mono text-xs">/sethome</code>)</td>
+                  <td class="px-3 py-3 text-center font-mono">3</td>
+                  <td class="px-3 py-3 text-center font-mono">6</td>
+                  <td class="px-3 py-3 text-center font-mono font-bold text-white">12</td>
+                  <td class="px-3 py-3 text-center font-mono">20</td>
+                  <td class="px-3 py-3 text-center font-mono">30</td>
+                  <td class="px-3 py-3 text-center font-mono">50</td>
+                </tr>
+                <tr>
+                  <td class="px-4 py-3 text-zinc-400">Регионы привата</td>
+                  <td class="px-3 py-3 text-center font-mono">5</td>
+                  <td class="px-3 py-3 text-center font-mono">10</td>
+                  <td class="px-3 py-3 text-center font-mono font-bold text-white">15</td>
+                  <td class="px-3 py-3 text-center font-mono">20</td>
+                  <td class="px-3 py-3 text-center font-mono">25</td>
+                  <td class="px-3 py-3 text-center font-mono">40</td>
+                </tr>
+                <tr>
+                  <td class="px-4 py-3 text-zinc-400">Эндер-сундук (<code class="font-mono text-xs">/ec</code>)</td>
+                  <td class="px-3 py-3 text-center text-accent">✓</td>
+                  <td class="px-3 py-3 text-center text-accent">✓</td>
+                  <td class="px-3 py-3 text-center text-accent">✓</td>
+                  <td class="px-3 py-3 text-center text-accent">✓</td>
+                  <td class="px-3 py-3 text-center text-accent">✓</td>
+                  <td class="px-3 py-3 text-center text-accent">✓</td>
+                </tr>
+                <tr>
+                  <td class="px-4 py-3 text-zinc-400">Верстак (<code class="font-mono text-xs">/craft</code>) и <code class="font-mono text-xs">/hat</code></td>
+                  <td class="px-3 py-3 text-center text-zinc-600">—</td>
+                  <td class="px-3 py-3 text-center text-accent">✓</td>
+                  <td class="px-3 py-3 text-center text-accent">✓</td>
+                  <td class="px-3 py-3 text-center text-accent">✓</td>
+                  <td class="px-3 py-3 text-center text-accent">✓</td>
+                  <td class="px-3 py-3 text-center text-accent">✓</td>
+                </tr>
+                <tr>
+                  <td class="px-4 py-3 text-zinc-400">Восполнение голода (<code class="font-mono text-xs">/feed</code>)</td>
+                  <td class="px-3 py-3 text-center text-zinc-600">—</td>
+                  <td class="px-3 py-3 text-center text-zinc-600">—</td>
+                  <td class="px-3 py-3 text-center text-accent">✓</td>
+                  <td class="px-3 py-3 text-center text-accent">✓</td>
+                  <td class="px-3 py-3 text-center text-accent">✓</td>
+                  <td class="px-3 py-3 text-center text-accent">✓</td>
+                </tr>
+                <tr>
+                  <td class="px-4 py-3 text-zinc-400">Сжатие ресурсов (<code class="font-mono text-xs">/condense</code>)</td>
+                  <td class="px-3 py-3 text-center text-zinc-600">—</td>
+                  <td class="px-3 py-3 text-center text-zinc-600">—</td>
+                  <td class="px-3 py-3 text-center text-zinc-600">—</td>
+                  <td class="px-3 py-3 text-center text-accent">✓</td>
+                  <td class="px-3 py-3 text-center text-accent">✓</td>
+                  <td class="px-3 py-3 text-center text-accent">✓</td>
+                </tr>
+                <tr>
+                  <td class="px-4 py-3 text-zinc-400">Починка предмета (<code class="font-mono text-xs">/repair</code>)</td>
+                  <td class="px-3 py-3 text-center text-zinc-600">—</td>
+                  <td class="px-3 py-3 text-center text-zinc-600">—</td>
+                  <td class="px-3 py-3 text-center text-zinc-600">—</td>
+                  <td class="px-3 py-3 text-center text-zinc-600">—</td>
+                  <td class="px-3 py-3 text-center text-accent">✓</td>
+                  <td class="px-3 py-3 text-center text-accent">✓</td>
+                </tr>
+                <tr>
+                  <td class="px-4 py-3 text-zinc-400">Бонусные ключи реликвий</td>
+                  <td class="px-3 py-3 text-center font-mono text-zinc-600">0</td>
+                  <td class="px-3 py-3 text-center font-mono text-zinc-600">0</td>
+                  <td class="px-3 py-3 text-center font-mono text-accent">1 ключ</td>
+                  <td class="px-3 py-3 text-center font-mono text-accent">2 ключа</td>
+                  <td class="px-3 py-3 text-center font-mono text-accent">3 ключа</td>
+                  <td class="px-3 py-3 text-center font-mono text-accent">5 ключей + 1 кейс</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- ВКЛАДКА 2: УСЛУГИ (5 карточек) -->
+      <div id="panel-services" class="mt-8 hidden grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
+        <!-- 1. Разбан аккаунта — 399 ₽ -->
+        <article class="glass-card flex flex-col justify-between rounded-3xl p-6">
+          <div>
+            <div class="flex items-center justify-between gap-2">
+              <span class="rounded-lg bg-white/[0.06] px-2.5 py-1 font-mono text-xs text-zinc-300">
+                UNBAN
+              </span>
+              <span class="font-mono text-xs text-zinc-400">Модерация</span>
+            </div>
+            <h3 class="mt-4 text-xl font-bold text-white">Разбан аккаунта</h3>
+            <div class="mt-2 font-mono text-3xl font-extrabold text-white">399 ₽</div>
+            <p class="mt-2 text-xs leading-relaxed text-zinc-400">
+              Снятие блокировки доступа к серверу NeverAlone.mc с указанного игрового никнейма.
+            </p>
+            <ul class="mt-5 space-y-2 border-t border-white/[0.07] pt-4 text-sm text-zinc-300">
+              <li>• Автоматическая разблокировка после оплаты</li>
+              <li>• Не распространяется на баны за читы и дюпы</li>
+              <li>• Повторные нарушения наказываются по правилам</li>
+            </ul>
+          </div>
+          <button
+            type="button"
+            data-buy-name="Разбан аккаунта"
+            data-buy-price="399"
+            data-buy-type="Услуга • Снятие блокировки"
+            class="buy-trigger mt-7 w-full rounded-2xl border border-white/15 bg-white/[0.06] px-4 py-3 text-sm font-semibold text-white transition-all hover:border-accent-border hover:bg-accent"
+          >
+            Купить за 399 ₽
+          </button>
+        </article>
+
+        <!-- 2. Размут в чате — 149 ₽ -->
+        <article class="glass-card flex flex-col justify-between rounded-3xl p-6">
+          <div>
+            <div class="flex items-center justify-between gap-2">
+              <span class="rounded-lg bg-white/[0.06] px-2.5 py-1 font-mono text-xs text-zinc-300">
+                UNMUTE
+              </span>
+              <span class="font-mono text-xs text-zinc-400">Чат</span>
+            </div>
+            <h3 class="mt-4 text-xl font-bold text-white">Размут в чате</h3>
+            <div class="mt-2 font-mono text-3xl font-extrabold text-white">149 ₽</div>
+            <p class="mt-2 text-xs leading-relaxed text-zinc-400">
+              Досрочное снятие ограничения на отправку сообщений в общем и личном чатах.
+            </p>
+            <ul class="mt-5 space-y-2 border-t border-white/[0.07] pt-4 text-sm text-zinc-300">
+              <li>• Мгновенный возврат доступа к чату</li>
+              <li>• Снимает активный временный мут с аккаунта</li>
+              <li>• Активируется строго на указанный ник</li>
+            </ul>
+          </div>
+          <button
+            type="button"
+            data-buy-name="Размут в чате"
+            data-buy-price="149"
+            data-buy-type="Услуга • Снятие мута"
+            class="buy-trigger mt-7 w-full rounded-2xl border border-white/15 bg-white/[0.06] px-4 py-3 text-sm font-semibold text-white transition-all hover:border-accent-border hover:bg-accent"
+          >
+            Купить за 149 ₽
+          </button>
+        </article>
+
+        <!-- 3. Снятие предупреждения — 99 ₽ -->
+        <article class="glass-card flex flex-col justify-between rounded-3xl p-6">
+          <div>
+            <div class="flex items-center justify-between gap-2">
+              <span class="rounded-lg bg-white/[0.06] px-2.5 py-1 font-mono text-xs text-zinc-300">
+                CLEAR WARN
+              </span>
+              <span class="font-mono text-xs text-zinc-400">Репутация</span>
+            </div>
+            <h3 class="mt-4 text-xl font-bold text-white">Снятие предупреждения</h3>
+            <div class="mt-2 font-mono text-3xl font-extrabold text-white">99 ₽</div>
+            <p class="mt-2 text-xs leading-relaxed text-zinc-400">
+              Аннулирует одно активное предупреждение в профиле, чтобы избежать автоблокировки.
+            </p>
+            <ul class="mt-5 space-y-2 border-t border-white/[0.07] pt-4 text-sm text-zinc-300">
+              <li>• Снимает 1 предупреждение с аккаунта</li>
+              <li>• Помогает очистить историю нарушений</li>
+              <li>• Начисляется автоматически за 1–3 минуты</li>
+            </ul>
+          </div>
+          <button
+            type="button"
+            data-buy-name="Снятие предупреждения"
+            data-buy-price="99"
+            data-buy-type="Услуга • Модерация"
+            class="buy-trigger mt-7 w-full rounded-2xl border border-white/15 bg-white/[0.06] px-4 py-3 text-sm font-semibold text-white transition-all hover:border-accent-border hover:bg-accent"
+          >
+            Купить за 99 ₽
+          </button>
+        </article>
+
+        <!-- 4. Перенос привилегии / смена ника — 199 ₽ -->
+        <article class="glass-card relative flex flex-col justify-between rounded-3xl border-accent-border p-6 shadow-accent-glow">
+          <div class="absolute -top-3 right-5 rounded-full bg-accent px-3 py-0.5 font-mono text-[11px] font-bold uppercase tracking-wider text-white">
+            Перенос
+          </div>
+          <div>
+            <div class="flex items-center justify-between gap-2">
+              <span class="rounded-lg bg-accent-soft px-2.5 py-1 font-mono text-xs font-semibold text-accent">
+                MIGRATION
+              </span>
+              <span class="font-mono text-xs text-zinc-400">Аккаунт</span>
+            </div>
+            <h3 class="mt-4 text-xl font-bold text-white">Перенос привилегии / смена ника</h3>
+            <div class="mt-2 font-mono text-3xl font-extrabold text-white">199 ₽</div>
+            <p class="mt-2 text-xs leading-relaxed text-zinc-400">
+              Перенос купленного статуса, игровой валюты и ключей на новый никнейм игрока.
+            </p>
+            <ul class="mt-5 space-y-2 border-t border-white/[0.07] pt-4 text-sm text-zinc-300">
+              <li>• Сохранение привилегии и баланса</li>
+              <li>• Передача прав на ваши регионы привата</li>
+              <li>• Укажите новый ник при оформлении заявки</li>
+            </ul>
+          </div>
+          <button
+            type="button"
+            data-buy-name="Перенос привилегии / смена ника"
+            data-buy-price="199"
+            data-buy-type="Услуга • Перенос аккаунта"
+            class="buy-trigger mt-7 w-full rounded-2xl bg-accent px-4 py-3 text-sm font-semibold text-white shadow-accent-glow transition-all hover:brightness-110"
+          >
+            Купить за 199 ₽
+          </button>
+        </article>
+
+        <!-- 5. Бустер опыта сервера ×1.5 на 2 часа — 249 ₽ -->
+        <article class="glass-card flex flex-col justify-between rounded-3xl p-6 sm:col-span-2 lg:col-span-2">
+          <div class="flex flex-col justify-between gap-6 md:flex-row md:items-center">
+            <div class="max-w-xl">
+              <div class="flex items-center gap-2.5">
+                <span class="rounded-lg bg-white/[0.06] px-2.5 py-1 font-mono text-xs text-zinc-300">
+                  GLOBAL XP ×1.5
+                </span>
+                <span class="font-mono text-xs text-accent">2 часа</span>
+              </div>
+              <h3 class="mt-3 text-xl font-bold text-white">Бустер опыта сервера ×1.5 на 2 часа</h3>
+              <p class="mt-1.5 text-xs leading-relaxed text-zinc-400 sm:text-sm">
+                Включает множитель ×1.5 к получению опыта для всего сервера на 120 минут с оповещением в чате от
+                вашего ника.
+              </p>
+              <ul class="mt-4 flex flex-wrap gap-x-6 gap-y-1.5 text-xs text-zinc-300 sm:text-sm">
+                <li>• 120 минут активного буста</li>
+                <li>• Объявление в чате от вашего имени</li>
+                <li>• Отлично подходит для вечерних рейдов</li>
+              </ul>
+            </div>
+            <div class="flex shrink-0 flex-col items-stretch gap-3 md:min-w-[210px] md:items-end">
+              <div class="font-mono text-3xl font-extrabold text-white">249 ₽</div>
+              <button
+                type="button"
+                data-buy-name="Бустер опыта сервера ×1.5 на 2 часа"
+                data-buy-price="249"
+                data-buy-type="Услуга • Бустер 2 часа"
+                class="buy-trigger w-full rounded-2xl border border-white/15 bg-white/[0.06] px-5 py-3 text-sm font-semibold text-white transition-all hover:border-accent-border hover:bg-accent"
+              >
+                Купить за 249 ₽
+              </button>
+            </div>
+          </div>
+        </article>
+      </div>
+
+      <!-- ВКЛАДКА 3: КЕЙСЫ И КЛЮЧИ (строго 4 карточки, БЕЗ косметических кейсов и БЕЗ пустых блоков) -->
+      <div id="panel-cases" class="mt-8 hidden grid-cols-1 gap-5 sm:grid-cols-2">
+        <!-- 1. Кейс с реликвиями (1 ключ) — 99 ₽ -->
+        <article class="glass-card flex flex-col justify-between rounded-3xl p-6">
+          <div>
+            <div class="flex items-center justify-between gap-2">
+              <span class="rounded-lg bg-white/[0.06] px-2.5 py-1 font-mono text-xs text-zinc-300">
+                RELIC KEY ×1
+              </span>
+              <span class="font-mono text-xs text-accent">1 ключ</span>
+            </div>
+            <h3 class="mt-4 text-xl font-bold text-white">Кейс с реликвиями (1 ключ)</h3>
+            <div class="mt-2 font-mono text-3xl font-extrabold text-white">99 ₽</div>
+            <p class="mt-2 text-xs leading-relaxed text-zinc-400">
+              Один ключ для открытия сундука древних реликвий на спавне сервера.
+            </p>
+            <ul class="mt-5 space-y-2 border-t border-white/[0.07] pt-4 text-sm text-zinc-300">
+              <li>• Ресурсы, расходники и игровая валюта</li>
+              <li>• Опыт для прокачки и зачарования</li>
+              <li>• Шанс на редкую награду из сокровищницы</li>
+            </ul>
+          </div>
+          <button
+            type="button"
+            data-buy-name="Кейс с реликвиями (1 ключ)"
+            data-buy-price="99"
+            data-buy-type="Кейс и ключи • 1 ключ"
+            class="buy-trigger mt-7 w-full rounded-2xl border border-white/15 bg-white/[0.06] px-4 py-3 text-sm font-semibold text-white transition-all hover:border-accent-border hover:bg-accent"
+          >
+            Купить за 99 ₽
+          </button>
+        </article>
+
+        <!-- 2. Набор из 3 ключей реликвий — 249 ₽ -->
+        <article class="glass-card relative flex flex-col justify-between rounded-3xl border-accent-border p-6 shadow-accent-glow">
+          <div class="absolute -top-3 right-5 rounded-full bg-accent px-3 py-0.5 font-mono text-[11px] font-bold uppercase tracking-wider text-white">
+            Выгодно
+          </div>
+          <div>
+            <div class="flex items-center justify-between gap-2">
+              <span class="rounded-lg bg-accent-soft px-2.5 py-1 font-mono text-xs font-semibold text-accent">
+                RELIC KEYS ×3
+              </span>
+              <span class="font-mono text-xs text-accent">3 ключа</span>
+            </div>
+            <h3 class="mt-4 text-xl font-bold text-white">Набор из 3 ключей реликвий</h3>
+            <div class="mt-2 font-mono text-3xl font-extrabold text-white">249 ₽</div>
+            <p class="mt-2 text-xs leading-relaxed text-zinc-400">
+              Тройной комплект ключей реликвий со скидкой относительно одиночной покупки.
+            </p>
+            <ul class="mt-5 space-y-2 border-t border-white/[0.07] pt-4 text-sm text-zinc-300">
+              <li>• 3 ключа активируются мгновенно в игре</li>
+              <li>• Полезные ресурсы и бустеры опыта</li>
+              <li>• Повышенный шанс на редкие трофеи</li>
+            </ul>
+          </div>
+          <button
+            type="button"
+            data-buy-name="Набор из 3 ключей реликвий"
+            data-buy-price="249"
+            data-buy-type="Кейс и ключи • 3 ключа"
+            class="buy-trigger mt-7 w-full rounded-2xl bg-accent px-4 py-3 text-sm font-semibold text-white shadow-accent-glow transition-all hover:brightness-110"
+          >
+            Купить за 249 ₽
+          </button>
+        </article>
+
+        <!-- 3. Набор из 5 ключей реликвий — 389 ₽ -->
+        <article class="glass-card flex flex-col justify-between rounded-3xl p-6">
+          <div>
+            <div class="flex items-center justify-between gap-2">
+              <span class="rounded-lg bg-white/[0.06] px-2.5 py-1 font-mono text-xs text-zinc-300">
+                RELIC KEYS ×5
+              </span>
+              <span class="font-mono text-xs text-accent">5 ключей</span>
+            </div>
+            <h3 class="mt-4 text-xl font-bold text-white">Набор из 5 ключей реликвий</h3>
+            <div class="mt-2 font-mono text-3xl font-extrabold text-white">389 ₽</div>
+            <p class="mt-2 text-xs leading-relaxed text-zinc-400">
+              Большой пак ключей реликвий для серии открытий и пополнения ресурсов.
+            </p>
+            <ul class="mt-5 space-y-2 border-t border-white/[0.07] pt-4 text-sm text-zinc-300">
+              <li>• 5 ключей реликвий с максимальной выгодой</li>
+              <li>• Солидный запас валюты, опыта и материалов</li>
+              <li>• Отличный способ поддержать развитие мира</li>
+            </ul>
+          </div>
+          <button
+            type="button"
+            data-buy-name="Набор из 5 ключей реликвий"
+            data-buy-price="389"
+            data-buy-type="Кейс и ключи • 5 ключей"
+            class="buy-trigger mt-7 w-full rounded-2xl border border-white/15 bg-white/[0.06] px-4 py-3 text-sm font-semibold text-white transition-all hover:border-accent-border hover:bg-accent"
+          >
+            Купить за 389 ₽
+          </button>
+        </article>
+
+        <!-- 4. Кейс исследователя — 179 ₽ -->
+        <article class="glass-card flex flex-col justify-between rounded-3xl p-6">
+          <div>
+            <div class="flex items-center justify-between gap-2">
+              <span class="rounded-lg bg-white/[0.06] px-2.5 py-1 font-mono text-xs text-zinc-300">
+                EXPLORER CASE
+              </span>
+              <span class="font-mono text-xs text-accent">1 ключ</span>
+            </div>
+            <h3 class="mt-4 text-xl font-bold text-white">Кейс исследователя</h3>
+            <div class="mt-2 font-mono text-3xl font-extrabold text-white">179 ₽</div>
+            <p class="mt-2 text-xs leading-relaxed text-zinc-400">
+              Набор для дальних походов и данжей: всё необходимое для выживания и экспедиций.
+            </p>
+            <ul class="mt-5 space-y-2 border-t border-white/[0.07] pt-4 text-sm text-zinc-300">
+              <li>• Редкие зачарованные книги и тотемы бессмертия</li>
+              <li>• Элитры, фейерверки и походная провизия</li>
+              <li>• Ценные ресурсы для строительства и приключений</li>
+            </ul>
+          </div>
+          <button
+            type="button"
+            data-buy-name="Кейс исследователя"
+            data-buy-price="179"
+            data-buy-type="Кейс и ключи • 1 ключ"
+            class="buy-trigger mt-7 w-full rounded-2xl border border-white/15 bg-white/[0.06] px-4 py-3 text-sm font-semibold text-white transition-all hover:border-accent-border hover:bg-accent"
+          >
+            Купить за 179 ₽
+          </button>
+        </article>
+      </div>
+    </section>
+
+    <!-- 5. ИНТЕРАКТИВНАЯ СТУДИЯ ИГРОКА (Предпросмотр чата + Калькулятор апгрейда) -->
+    <section id="studio" class="reveal mx-auto max-w-6xl px-4 py-6 sm:px-6 sm:py-12">
+      <div class="mb-8">
+        <span class="font-mono text-xs font-semibold uppercase tracking-widest text-accent">
+          Интерактивные инструменты
+        </span>
+        <h2 class="mt-2 text-3xl font-bold tracking-tight text-white sm:text-4xl">
+          Студия игрока
+        </h2>
+        <p class="mt-2 max-w-2xl text-sm text-zinc-400 sm:text-base">
+          Проверьте, как ваш ник и префикс будут выглядеть в игровом чате, или рассчитайте доплату за переход на
+          более высокий статус.
+        </p>
+      </div>
+
+      <div class="grid grid-cols-1 gap-6 lg:grid-cols-2">
+        <!-- Инструмент 1: Живой предпросмотр в игровом чате -->
+        <div class="glass-card flex flex-col justify-between rounded-3xl p-6 sm:p-7">
+          <div>
+            <div class="flex items-center justify-between gap-2">
+              <span class="font-mono text-xs font-semibold uppercase tracking-wider text-accent">
+                Предпросмотр чата
+              </span>
+              <span class="rounded-lg bg-white/[0.06] px-2.5 py-1 font-mono text-[11px] text-zinc-400">
+                LIVE PREVIEW
+              </span>
+            </div>
+            <h3 class="mt-2 text-xl font-bold text-white">Как вас увидят в игре</h3>
+
+            <div class="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <div>
+                <label for="preview-nick" class="block text-xs font-medium text-zinc-400">Ваш никнейм</label>
+                <input
+                  id="preview-nick"
+                  type="text"
+                  maxlength="16"
+                  value="Alex_Play"
+                  placeholder="Введите ник"
+                  class="mt-1.5 w-full rounded-xl border border-white/15 bg-obsidian px-3.5 py-2.5 font-mono text-sm text-white placeholder-zinc-500 focus:border-accent focus:outline-none"
+                />
+              </div>
+              <div>
+                <label for="preview-rank" class="block text-xs font-medium text-zinc-400">Привилегия</label>
+                <select
+                  id="preview-rank"
+                  class="mt-1.5 w-full rounded-xl border border-white/15 bg-obsidian px-3.5 py-2.5 text-sm text-white focus:border-accent focus:outline-none"
+                >
+                  <option value="Странник" data-color="text-sky-400" data-msg="text-zinc-200">Странник</option>
+                  <option value="Страж" data-color="text-emerald-400" data-msg="text-zinc-200">Страж</option>
+                  <option value="Мифический" data-color="text-violet-400" data-msg="text-white" selected>Мифический</option>
+                  <option value="Владыка" data-color="text-amber-400" data-msg="text-white">Владыка</option>
+                  <option value="Титан" data-color="text-cyan-400" data-msg="text-white">Титан</option>
+                  <option value="Легенда" data-color="text-rose-400" data-msg="text-amber-100">Легенда</option>
+                </select>
+              </div>
+            </div>
+
+            <!-- Имитация окна чата Minecraft -->
+            <div class="mc-chat-box mt-5 space-y-2.5 rounded-2xl border border-white/10 p-4 font-mono text-xs sm:text-sm">
+              <div class="text-zinc-500">
+                <span class="text-zinc-400">[Система]</span> Добро пожаловать на <span class="text-accent">NeverAlone.mc</span>!
+              </div>
+              <div class="text-zinc-300">
+                <span class="text-zinc-500">[Игрок]</span> <span class="text-zinc-300">Kira_Craft:</span> Кто пойдёт исследовать древний город?
+              </div>
+              <div class="rounded-lg bg-white/[0.04] px-2.5 py-1.5">
+                <span id="chat-prefix" class="font-bold text-violet-400">[Мифический]</span>
+                <span id="chat-nick" class="font-semibold text-white">Alex_Play</span><span class="text-zinc-400">:</span>
+                <span id="chat-message" class="text-white">Я с вами, собираю ресурсы на базе!</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="mt-5 flex items-center justify-between text-xs text-zinc-400">
+            <span>Уникальный префикс выделяет ваши сообщения в глобальном чате.</span>
+          </div>
+        </div>
+
+        <!-- Инструмент 2: Калькулятор доплаты за апгрейд -->
+        <div class="glass-card flex flex-col justify-between rounded-3xl p-6 sm:p-7">
+          <div>
+            <div class="flex items-center justify-between gap-2">
+              <span class="font-mono text-xs font-semibold uppercase tracking-wider text-accent">
+                Калькулятор апгрейда
+              </span>
+              <span class="rounded-lg bg-accent-soft px-2.5 py-1 font-mono text-[11px] font-semibold text-accent">
+                ВЫГОДА 100%
+              </span>
+            </div>
+            <h3 class="mt-2 text-xl font-bold text-white">Доплата при повышении ранга</h3>
+            <p class="mt-1 text-xs text-zinc-400">
+              Уже есть привилегия? Зачтём её полную стоимость при переходе на новый уровень.
+            </p>
+
+            <div class="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <div>
+                <label for="upgrade-from" class="block text-xs font-medium text-zinc-400">Текущий статус</label>
+                <select
+                  id="upgrade-from"
+                  class="mt-1.5 w-full rounded-xl border border-white/15 bg-obsidian px-3.5 py-2.5 text-sm text-white focus:border-accent focus:outline-none"
+                >
+                  <option value="0">Нет привилегии (0 ₽)</option>
+                  <option value="149" selected>Странник (149 ₽)</option>
+                  <option value="349">Страж (349 ₽)</option>
+                  <option value="699">Мифический (699 ₽)</option>
+                  <option value="1299">Владыка (1299 ₽)</option>
+                  <option value="2190">Титан (2190 ₽)</option>
+                </select>
+              </div>
+              <div>
+                <label for="upgrade-to" class="block text-xs font-medium text-zinc-400">Желаемый статус</label>
+                <select
+                  id="upgrade-to"
+                  class="mt-1.5 w-full rounded-xl border border-white/15 bg-obsidian px-3.5 py-2.5 text-sm text-white focus:border-accent focus:outline-none"
+                >
+                  <option value="149" data-name="Странник">Странник (149 ₽)</option>
+                  <option value="349" data-name="Страж">Страж (349 ₽)</option>
+                  <option value="699" data-name="Мифический" selected>Мифический (699 ₽)</option>
+                  <option value="1299" data-name="Владыка">Владыка (1299 ₽)</option>
+                  <option value="2190" data-name="Титан">Титан (2190 ₽)</option>
+                  <option value="3490" data-name="Легенда">Легенда (3490 ₽)</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="mt-5 rounded-2xl border border-white/10 bg-obsidian/70 p-4">
+              <div class="flex items-center justify-between text-xs text-zinc-400">
+                <span>Учтена скидка текущего ранга:</span>
+                <span id="upgrade-discount" class="font-mono text-emerald-400">-149 ₽</span>
+              </div>
+              <div class="mt-2 flex items-baseline justify-between">
+                <span class="text-sm font-medium text-zinc-300">Итоговая доплата:</span>
+                <span id="upgrade-total" class="font-mono text-2xl font-extrabold text-accent">550 ₽</span>
+              </div>
+            </div>
+          </div>
+
+          <button
+            id="upgrade-buy-btn"
+            type="button"
+            class="mt-5 w-full rounded-2xl bg-accent px-5 py-3 text-sm font-semibold text-white shadow-accent-glow transition-all hover:brightness-110"
+          >
+            Оформить апгрейд за 550 ₽
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 6. ИНТЕРАКТИВНЫЙ СИМУЛЯТОР ОТКРЫТИЯ КЕЙСА С РЕЛИКВИЯМИ -->
+    <section class="reveal mx-auto max-w-6xl px-4 py-10 sm:px-6 sm:py-16">
+      <div class="glass-card rounded-3xl border-accent-border p-6 sm:p-8">
+        <div class="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+          <div>
+            <span class="font-mono text-xs font-semibold uppercase tracking-widest text-accent">
+              Бесплатное демо
+            </span>
+            <h2 class="mt-1 text-2xl font-bold text-white sm:text-3xl">
+              Симулятор «Кейса с реликвиями»
+            </h2>
+            <p class="mt-1 text-xs text-zinc-400 sm:text-sm">
+              Протестируйте механику рулетки прямо на сайте и посмотрите, какие награды выпадают в сокровищнице.
+            </p>
+          </div>
+          <button
+            id="spin-case-btn"
+            type="button"
+            class="shrink-0 rounded-2xl bg-accent px-6 py-3.5 text-sm font-bold text-white shadow-accent-glow transition-all hover:brightness-110 active:scale-[0.98]"
+          >
+            Крутить демо-кейс
+          </button>
+        </div>
+
+        <!-- Лента рулетки -->
+        <div class="relative mt-6 overflow-hidden rounded-2xl border border-white/10 bg-obsidian/90 py-5">
+          <!-- Центральный указатель -->
+          <div class="pointer-events-none absolute inset-y-0 left-1/2 z-20 w-0.5 -translate-x-1/2 bg-accent shadow-accent-glow"></div>
+          <div class="pointer-events-none absolute left-1/2 top-0 z-20 -translate-x-1/2 border-x-[7px] border-t-[9px] border-x-transparent border-t-accent"></div>
+          <div class="pointer-events-none absolute bottom-0 left-1/2 z-20 -translate-x-1/2 border-x-[7px] border-b-[9px] border-x-transparent border-b-accent"></div>
+
+          <!-- Боковые градиенты затухания -->
+          <div class="pointer-events-none absolute inset-y-0 left-0 z-10 w-16 bg-gradient-to-r from-obsidian to-transparent"></div>
+          <div class="pointer-events-none absolute inset-y-0 right-0 z-10 w-16 bg-gradient-to-l from-obsidian to-transparent"></div>
+
+          <!-- Контейнер карточек рулетки -->
+          <div id="roulette-track" class="flex items-center gap-3 px-4 will-change-transform"></div>
+        </div>
+
+        <!-- Результат прокрутки -->
+        <div class="mt-4 flex flex-col items-start justify-between gap-2 text-xs sm:flex-row sm:items-center sm:text-sm">
+          <div id="roulette-result" class="text-zinc-300">
+            Нажмите <span class="font-semibold text-white">«Крутить демо-кейс»</span>, чтобы испытать удачу.
+          </div>
+          <div class="flex flex-wrap gap-3 font-mono text-[11px] text-zinc-400">
+            <span class="text-zinc-300">● Обычная</span>
+            <span class="text-sky-400">● Редкая</span>
+            <span class="text-violet-400">● Эпическая</span>
+            <span class="text-amber-400">● Реликвия</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 7. СЕКЦИЯ «ПРАВИЛА ПРОЕКТА» -->
+    <section id="rules" class="reveal mx-auto max-w-6xl px-4 py-10 sm:px-6 sm:py-16">
+      <div class="mb-8">
+        <span class="font-mono text-xs font-semibold uppercase tracking-widest text-accent">
+          Комфортная игра для каждого
+        </span>
+        <h2 class="mt-2 text-3xl font-bold tracking-tight text-white sm:text-4xl">
+          Правила проекта
+        </h2>
+        <p class="mt-2 max-w-2xl text-sm text-zinc-400 sm:text-base">
+          Простые и прозрачные правила, которые защищают ваши постройки, экономику и спокойную атмосферу на сервере.
+        </p>
+      </div>
+
+      <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <div class="glass-card rounded-3xl p-5">
+          <div class="flex items-center justify-between">
+            <span class="font-mono text-xs font-bold text-accent">01 • ЧЕСТНАЯ ИГРА</span>
+            <span class="rounded-lg bg-rose-500/10 px-2 py-0.5 font-mono text-[11px] text-rose-400">Бан аккаунта</span>
+          </div>
+          <h3 class="mt-3 text-base font-bold text-white">Запрет читов и стороннего ПО</h3>
+          <p class="mt-1.5 text-xs leading-relaxed text-zinc-400">
+            Запрещены X-Ray, кликеры, автоматизация действий и любые модификации, дающие преимущество в PvP или добыче
+            ресурсов.
+          </p>
+        </div>
+
+        <div class="glass-card rounded-3xl p-5">
+          <div class="flex items-center justify-between">
+            <span class="font-mono text-xs font-bold text-accent">02 • ЭКОНОМИКА</span>
+            <span class="rounded-lg bg-rose-500/10 px-2 py-0.5 font-mono text-[11px] text-rose-400">Бан + обнуление</span>
+          </div>
+          <h3 class="mt-3 text-base font-bold text-white">Запрет дюпов и багоюза</h3>
+          <p class="mt-1.5 text-xs leading-relaxed text-zinc-400">
+            Использование уязвимостей игры для дублирования предметов или обхода ограничений привата строго
+            запрещено. За найденный баг полагается награда.
+          </p>
+        </div>
+
+        <div class="glass-card rounded-3xl p-5">
+          <div class="flex items-center justify-between">
+            <span class="font-mono text-xs font-bold text-accent">03 • УВАЖЕНИЕ В ЧАТЕ</span>
+            <span class="rounded-lg bg-amber-500/10 px-2 py-0.5 font-mono text-[11px] text-amber-400">Мут / Варн</span>
+          </div>
+          <h3 class="mt-3 text-base font-bold text-white">Адекватное общение без спама</h3>
+          <p class="mt-1.5 text-xs leading-relaxed text-zinc-400">
+            Не допускаются оскорбления игроков, флуд, реклама сторонних ресурсов и провокации в общем и личном чатах.
+          </p>
+        </div>
+
+        <div class="glass-card rounded-3xl p-5">
+          <div class="flex items-center justify-between">
+            <span class="font-mono text-xs font-bold text-accent">04 • ТЕРРИТОРИИ</span>
+            <span class="rounded-lg bg-amber-500/10 px-2 py-0.5 font-mono text-[11px] text-amber-400">Откат + бан</span>
+          </div>
+          <h3 class="mt-3 text-base font-bold text-white">Защита построек и приватов</h3>
+          <p class="mt-1.5 text-xs leading-relaxed text-zinc-400">
+            Запрещена порча ландшафта вокруг чужих регионов, создание ловушек при телепортации и обман при торговле.
+          </p>
+        </div>
+
+        <div class="glass-card rounded-3xl p-5">
+          <div class="flex items-center justify-between">
+            <span class="font-mono text-xs font-bold text-accent">05 • ПРОИЗВОДИТЕЛЬНОСТЬ</span>
+            <span class="rounded-lg bg-amber-500/10 px-2 py-0.5 font-mono text-[11px] text-amber-400">Снос механизма</span>
+          </div>
+          <h3 class="mt-3 text-base font-bold text-white">Отсутствие лаг-машин</h3>
+          <p class="mt-1.5 text-xs leading-relaxed text-zinc-400">
+            Запрещены редстоун-схемы и фермы с чрезмерным скоплением сущностей, намеренно нагружающие сервер.
+          </p>
+        </div>
+
+        <div class="glass-card rounded-3xl p-5">
+          <div class="flex items-center justify-between">
+            <span class="font-mono text-xs font-bold text-accent">06 • БЕЗОПАСНОСТЬ</span>
+            <span class="rounded-lg bg-zinc-500/15 px-2 py-0.5 font-mono text-[11px] text-zinc-300">Ответственность</span>
+          </div>
+          <h3 class="mt-3 text-base font-bold text-white">Защита вашего аккаунта</h3>
+          <p class="mt-1.5 text-xs leading-relaxed text-zinc-400">
+            Используйте надёжный пароль и не передавайте доступ третьим лицам — владелец аккаунта отвечает за все
+            действия с него.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- 8. ИНТЕРАКТИВНЫЙ FAQ АККОРДЕОН (все пункты закрыты по умолчанию, без "1.21.11") -->
+    <section id="faq" class="reveal mx-auto max-w-4xl px-4 pb-20 pt-8 sm:px-6 sm:pb-28">
+      <div class="text-center">
+        <span class="font-mono text-xs font-semibold uppercase tracking-widest text-accent">
+          Ответы на вопросы
+        </span>
+        <h2 class="mt-2 text-3xl font-bold tracking-tight text-white sm:text-4xl">
+          Частые вопросы (FAQ)
+        </h2>
+        <p class="mx-auto mt-2 max-w-xl text-sm text-zinc-400 sm:text-base">
+          Всё о подключении к NeverAlone.mc, выдаче привилегий и ключей, правилах и возвратах.
+        </p>
+      </div>
+
+      <div id="faq-list" class="mt-8 space-y-3">
+        <!-- Вопрос 1 -->
+        <div class="faq-item glass-card rounded-2xl" data-open="false">
+          <button
+            type="button"
+            aria-expanded="false"
+            class="faq-toggle flex w-full items-center justify-between gap-4 px-5 py-4 text-left sm:px-6 sm:py-5"
+          >
+            <span class="text-sm font-semibold text-white sm:text-base">
+              Почему сервер работает только на самой актуальной версии игры?
+            </span>
+            <svg class="faq-chevron h-5 w-5 shrink-0 text-accent" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
+            </svg>
+          </button>
+          <div class="faq-answer">
+            <div class="faq-answer-inner">
+              <p class="px-5 pb-5 text-sm leading-relaxed text-zinc-400 sm:px-6">
+                Мы не используем трансляторы старых версий, чтобы механики мира, генерация, редстоун и серверные
+                системы работали без багов и рассинхронизации. Выберите актуальный профиль в лаунчере и подключайтесь по
+                адресу <span class="font-mono text-accent">play.neveralone.mc</span>.
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Вопрос 2 -->
+        <div class="faq-item glass-card rounded-2xl" data-open="false">
+          <button
+            type="button"
+            aria-expanded="false"
+            class="faq-toggle flex w-full items-center justify-between gap-4 px-5 py-4 text-left sm:px-6 sm:py-5"
+          >
+            <span class="text-sm font-semibold text-white sm:text-base">
+              Как быстро приходит привилегия, услуга или ключ после оплаты?
+            </span>
+            <svg class="faq-chevron h-5 w-5 shrink-0 text-accent" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
+            </svg>
+          </button>
+          <div class="faq-answer">
+            <div class="faq-answer-inner">
+              <p class="px-5 pb-5 text-sm leading-relaxed text-zinc-400 sm:px-6">
+                Выдача происходит автоматически в течение <strong class="text-zinc-200">1–3 минут</strong> после
+                подтверждения платежа. Если вы находились в игре в момент оплаты, перезайдите на сервер или откройте
+                сундук реликвий на спавне, чтобы использовать ключи.
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Вопрос 3 -->
+        <div class="faq-item glass-card rounded-2xl" data-open="false">
+          <button
+            type="button"
+            aria-expanded="false"
+            class="faq-toggle flex w-full items-center justify-between gap-4 px-5 py-4 text-left sm:px-6 sm:py-5"
+          >
+            <span class="text-sm font-semibold text-white sm:text-base">
+              Можно ли улучшить привилегию с доплатой разницы в цене?
+            </span>
+            <svg class="faq-chevron h-5 w-5 shrink-0 text-accent" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
+            </svg>
+          </button>
+          <div class="faq-answer">
+            <div class="faq-answer-inner">
+              <p class="px-5 pb-5 text-sm leading-relaxed text-zinc-400 sm:px-6">
+                Да! Все основные статусы на NeverAlone.mc выдаются навсегда. Вы можете рассчитать доплату в блоке
+                «Калькулятор апгрейда» выше и перейти на более высокий ранг с полным учётом стоимости текущего статуса.
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Вопрос 4 -->
+        <div class="faq-item glass-card rounded-2xl" data-open="false">
+          <button
+            type="button"
+            aria-expanded="false"
+            class="faq-toggle flex w-full items-center justify-between gap-4 px-5 py-4 text-left sm:px-6 sm:py-5"
+          >
+            <span class="text-sm font-semibold text-white sm:text-base">
+              Какие промокоды действуют при покупке на сайте?
+            </span>
+            <svg class="faq-chevron h-5 w-5 shrink-0 text-accent" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
+            </svg>
+          </button>
+          <div class="faq-answer">
+            <div class="faq-answer-inner">
+              <p class="px-5 pb-5 text-sm leading-relaxed text-zinc-400 sm:px-6">
+                Для новых игроков доступен промокод <span class="font-mono text-accent">NEVER10</span> (скидка 10%) и
+                <span class="font-mono text-accent">START15</span> (скидка 15%). Введите промокод в окне оформления
+                заказа, и итоговая сумма пересчитается автоматически.
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Вопрос 5 -->
+        <div class="faq-item glass-card rounded-2xl" data-open="false">
+          <button
+            type="button"
+            aria-expanded="false"
+            class="faq-toggle flex w-full items-center justify-between gap-4 px-5 py-4 text-left sm:px-6 sm:py-5"
+          >
+            <span class="text-sm font-semibold text-white sm:text-base">
+              Возможен ли возврат средств за покупку?
+            </span>
+            <svg class="faq-chevron h-5 w-5 shrink-0 text-accent" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
+            </svg>
+          </button>
+          <div class="faq-answer">
+            <div class="faq-answer-inner">
+              <p class="px-5 pb-5 text-sm leading-relaxed text-zinc-400 sm:px-6">
+                Поскольку цифровые привилегии, услуги и ключи выдаются автоматически сразу после оплаты, возврат
+                средств после активации товара не производится. Если вы допустили опечатку в никнейме до выдачи —
+                свяжитесь с администрацией, мы поможем перенести покупку.
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Подвал -->
+  <footer class="relative z-10 border-t border-white/[0.07] bg-graphite/70 py-8">
+    <div class="mx-auto flex max-w-6xl flex-col items-center justify-between gap-4 px-4 text-center text-xs text-zinc-500 sm:flex-row sm:px-6 sm:text-left">
+      <div>
+        <span class="font-semibold text-zinc-300">NeverAlone.mc</span> • Игровой сервер Minecraft. Не является
+        официальным продуктом Mojang / Microsoft.
+      </div>
+      <div class="font-mono text-zinc-400">play.neveralone.mc</div>
+    </div>
+  </footer>
+
+  <!-- МОДАЛЬНОЕ ОКНО: КАК НАЧАТЬ ИГРАТЬ -->
+  <div
+    id="guide-modal"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="guide-title"
+    class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 p-4 backdrop-blur-sm"
+  >
+    <div
+      id="guide-card"
+      class="relative w-full max-w-lg scale-95 rounded-3xl border border-white/15 bg-graphite p-6 opacity-0 shadow-card-depth transition-all duration-200 sm:p-7"
+    >
+      <button
+        id="close-guide-btn"
+        type="button"
+        aria-label="Закрыть инструкцию"
+        class="absolute right-4 top-4 flex h-9 w-9 items-center justify-center rounded-xl border border-white/10 bg-surface text-zinc-400 transition-colors hover:text-white"
+      >
+        <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+        </svg>
+      </button>
+
+      <span class="font-mono text-xs font-semibold uppercase tracking-wider text-accent">
+        Быстрый старт за 30 секунд
+      </span>
+      <h3 id="guide-title" class="mt-1 text-2xl font-bold text-white">
+        Как зайти на NeverAlone.mc
+      </h3>
+
+      <ol class="mt-5 space-y-3.5 text-sm">
+        <li class="flex gap-3.5 rounded-2xl border border-white/10 bg-surface/80 p-3.5">
+          <span class="flex h-7 w-7 shrink-0 items-center justify-center rounded-xl bg-accent font-mono text-xs font-bold text-white">1</span>
+          <div>
+            <div class="font-semibold text-white">Запустите лаунчер Minecraft Java Edition</div>
+            <p class="mt-0.5 text-xs text-zinc-400">Выберите актуальный профиль версии, указанный в шапке сайта.</p>
+          </div>
+        </li>
+        <li class="flex gap-3.5 rounded-2xl border border-white/10 bg-surface/80 p-3.5">
+          <span class="flex h-7 w-7 shrink-0 items-center justify-center rounded-xl bg-accent font-mono text-xs font-bold text-white">2</span>
+          <div>
+            <div class="font-semibold text-white">Добавьте сервер по IP-адресу</div>
+            <p class="mt-0.5 text-xs text-zinc-400">
+              Перейдите в «Сетевая игра» → «Добавить» и вставьте адрес <span class="font-mono text-accent">play.neveralone.mc</span>.
+            </p>
+          </div>
+        </li>
+        <li class="flex gap-3.5 rounded-2xl border border-white/10 bg-surface/80 p-3.5">
+          <span class="flex h-7 w-7 shrink-0 items-center justify-center rounded-xl bg-accent font-mono text-xs font-bold text-white">3</span>
+          <div>
+            <div class="font-semibold text-white">Создайте пароль и начинайте выживание</div>
+            <p class="mt-0.5 text-xs text-zinc-400">
+              При первом входе зарегистрируйте аккаунт командой <code class="font-mono text-zinc-200">/register</code> и отправляйтесь исследовать мир!
+            </p>
+          </div>
+        </li>
+      </ol>
+
+      <div class="mt-6 flex flex-col gap-2.5 sm:flex-row">
+        <button
+          id="guide-copy-ip"
+          type="button"
+          class="flex-1 rounded-2xl bg-accent px-4 py-3 text-sm font-semibold text-white shadow-accent-glow transition-all hover:brightness-110"
+        >
+          Скопировать play.neveralone.mc
+        </button>
+        <button
+          id="guide-done-btn"
+          type="button"
+          class="rounded-2xl border border-white/15 bg-white/[0.06] px-5 py-3 text-sm font-semibold text-zinc-200 transition-colors hover:bg-white/[0.12]"
+        >
+          Понятно
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 9. ПРОДВИНУТОЕ МОДАЛЬНОЕ ОКНО ОФОРМЛЕНИЯ ЗАКАЗА -->
+  <div
+    id="checkout-modal"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="modal-title"
+    class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 p-4 backdrop-blur-sm"
+  >
+    <div
+      id="checkout-card"
+      class="relative max-h-[92vh] w-full max-w-md scale-95 overflow-y-auto rounded-3xl border border-white/15 bg-graphite p-6 opacity-0 shadow-card-depth transition-all duration-200 sm:p-7"
+    >
+      <!-- Кнопка закрытия -->
+      <button
+        id="close-modal-btn"
+        type="button"
+        aria-label="Закрыть окно оформления"
+        class="absolute right-4 top-4 flex h-9 w-9 items-center justify-center rounded-xl border border-white/10 bg-surface text-zinc-400 transition-colors hover:text-white"
+      >
+        <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+        </svg>
+      </button>
+
+      <!-- Этап 1: Форма оформления -->
+      <div id="checkout-form-view">
+        <span class="font-mono text-xs font-semibold uppercase tracking-wider text-accent">
+          Оформление заказа
+        </span>
+        <h3 id="modal-title" class="mt-1 text-2xl font-bold text-white">
+          Покупка на NeverAlone.mc
+        </h3>
+
+        <!-- Выбранный товар -->
+        <div class="mt-4 rounded-2xl border border-white/10 bg-surface/90 p-4">
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <div id="summary-type" class="font-mono text-[11px] text-zinc-400">Привилегия • Навсегда</div>
+              <div id="summary-item" class="mt-0.5 text-base font-bold text-white">Мифический</div>
+            </div>
+            <div class="text-right">
+              <div id="summary-old-price" class="hidden font-mono text-xs text-zinc-500 line-through">699 ₽</div>
+              <div id="summary-price" class="font-mono text-2xl font-extrabold text-accent">699 ₽</div>
+            </div>
+          </div>
+        </div>
+
+        <form id="checkout-form" class="mt-4 space-y-4" novalidate>
+          <!-- Никнейм -->
+          <div>
+            <label for="mc-nickname" class="block text-xs font-semibold uppercase tracking-wider text-zinc-300">
+              Ваш игровой никнейм
+            </label>
+            <input
+              id="mc-nickname"
+              name="nickname"
+              type="text"
+              maxlength="16"
+              placeholder="Например: Alex_Play"
+              autocomplete="off"
+              class="mt-1.5 w-full rounded-2xl border border-white/15 bg-obsidian px-4 py-3 font-mono text-sm text-white placeholder-zinc-500 transition-colors focus:border-accent focus:outline-none"
+            />
+            <p id="nickname-error" class="mt-1.5 hidden text-xs text-rose-400">
+              Введите корректный никнейм (от 3 до 16 символов: латиница, цифры или _).
+            </p>
+          </div>
+
+          <!-- Промокод -->
+          <div>
+            <label for="promo-input" class="block text-xs font-semibold uppercase tracking-wider text-zinc-300">
+              Промокод <span class="font-normal text-zinc-500">(NEVER10 или START15)</span>
+            </label>
+            <div class="mt-1.5 flex gap-2">
+              <input
+                id="promo-input"
+                type="text"
+                maxlength="16"
+                placeholder="Введите промокод"
+                autocomplete="off"
+                class="w-full rounded-2xl border border-white/15 bg-obsidian px-4 py-2.5 font-mono text-sm uppercase text-white placeholder-zinc-500 focus:border-accent focus:outline-none"
+              />
+              <button
+                id="apply-promo-btn"
+                type="button"
+                class="shrink-0 rounded-2xl border border-white/15 bg-surface px-4 py-2.5 text-xs font-semibold text-white transition-colors hover:border-accent-border hover:bg-accent"
+              >
+                Применить
+              </button>
+            </div>
+            <p id="promo-feedback" class="mt-1.5 hidden text-xs"></p>
+          </div>
+
+          <!-- Способ оплаты -->
+          <div>
+            <span class="block text-xs font-semibold uppercase tracking-wider text-zinc-300">
+              Способ оплаты
+            </span>
+            <div id="payment-methods" class="mt-1.5 grid grid-cols-3 gap-2">
+              <button
+                type="button"
+                data-pay="СБП"
+                class="pay-method-btn rounded-xl border border-accent-border bg-accent-soft px-2.5 py-2.5 text-center text-xs font-semibold text-white transition-all"
+              >
+                СБП
+              </button>
+              <button
+                type="button"
+                data-pay="Банковская карта"
+                class="pay-method-btn rounded-xl border border-white/10 bg-obsidian px-2.5 py-2.5 text-center text-xs font-semibold text-zinc-400 transition-all hover:text-white"
+              >
+                Карта РФ
+              </button>
+              <button
+                type="button"
+                data-pay="ЮMoney"
+                class="pay-method-btn rounded-xl border border-white/10 bg-obsidian px-2.5 py-2.5 text-center text-xs font-semibold text-zinc-400 transition-all hover:text-white"
+              >
+                ЮMoney
+              </button>
+            </div>
+          </div>
+
+          <!-- Сводка -->
+          <div class="rounded-2xl border border-white/[0.07] bg-obsidian/60 p-3.5 text-xs text-zinc-400">
+            <div class="flex justify-between">
+              <span>Сервер:</span>
+              <span class="font-mono text-zinc-200">play.neveralone.mc</span>
+            </div>
+            <div class="mt-1 flex justify-between">
+              <span>Способ оплаты:</span>
+              <span id="summary-pay-method" class="font-medium text-zinc-200">СБП</span>
+            </div>
+            <div class="mt-1.5 flex justify-between border-t border-white/[0.07] pt-1.5">
+              <span>Итого к оплате:</span>
+              <span id="summary-total" class="font-mono font-bold text-white">699 ₽</span>
+            </div>
+          </div>
+
+          <button
+            type="submit"
+            class="w-full rounded-2xl bg-accent px-5 py-3.5 text-sm font-bold text-white shadow-accent-glow transition-all hover:brightness-110 active:scale-[0.99]"
+          >
+            Перейти к оплате
+          </button>
+        </form>
+      </div>
+
+      <!-- Этап 2: Чек / сводка заказа -->
+      <div id="checkout-success-view" class="hidden text-center">
+        <div class="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-accent-soft text-accent">
+          <svg class="h-7 w-7" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.4">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+          </svg>
+        </div>
+        <h3 class="mt-4 text-xl font-bold text-white">Заказ подготовлен</h3>
+        <p class="mt-1.5 text-xs text-zinc-400">
+          Сводка заявки сформирована для вашего аккаунта на сервере NeverAlone.mc.
+        </p>
+
+        <div class="mt-5 space-y-2.5 rounded-2xl border border-white/10 bg-surface p-4 text-left text-xs">
+          <div class="flex justify-between">
+            <span class="text-zinc-400">Номер заявки:</span>
+            <span id="receipt-id" class="font-mono font-semibold text-zinc-200">#NA-8492</span>
+          </div>
+          <div class="flex justify-between">
+            <span class="text-zinc-400">Игрок:</span>
+            <span id="receipt-nick" class="font-mono font-bold text-white">Player</span>
+          </div>
+          <div class="flex justify-between">
+            <span class="text-zinc-400">Товар:</span>
+            <span id="receipt-item" class="font-semibold text-zinc-200">Мифический</span>
+          </div>
+          <div class="flex justify-between">
+            <span class="text-zinc-400">Оплата:</span>
+            <span id="receipt-pay" class="text-zinc-200">СБП</span>
+          </div>
+          <div class="flex justify-between border-t border-white/[0.07] pt-2.5">
+            <span class="text-zinc-400">Итого:</span>
+            <span id="receipt-price" class="font-mono text-sm font-extrabold text-accent">699 ₽</span>
+          </div>
+        </div>
+
+        <button
+          id="done-modal-btn"
+          type="button"
+          class="mt-6 w-full rounded-2xl border border-white/15 bg-white/[0.07] px-5 py-3 text-sm font-semibold text-white transition-colors hover:bg-white/[0.12]"
+        >
+          Готово
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const SERVER_IP = 'play.neveralone.mc';
+      const ACCENT_STORAGE_KEY = 'neveralone_accent_v1';
+      let toastTimer = null;
+
+      /**
+       * Показывает всплывающее toast-уведомление
+       */
+      function showToast(message) {
+        const toast = document.getElementById('toast');
+        const toastText = document.getElementById('toast-text');
+        if (!toast || !toastText) return;
+
+        toastText.textContent = message;
+        toast.classList.remove('opacity-0', 'translate-y-4', 'pointer-events-none');
+        toast.classList.add('opacity-100', 'translate-y-0');
+
+        if (toastTimer) clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          toast.classList.remove('opacity-100', 'translate-y-0');
+          toast.classList.add('opacity-0', 'translate-y-4', 'pointer-events-none');
+        }, 2800);
+      }
+
+      /**
+       * Копирование IP-адреса в буфер обмена с fallback через execCommand
+       */
+      function copyServerIP() {
+        const onSuccess = () => showToast(`IP скопирован: ${SERVER_IP}`);
+        const fallbackCopy = () => {
+          try {
+            const input = document.createElement('input');
+            input.value = SERVER_IP;
+            input.setAttribute('readonly', '');
+            input.style.position = 'fixed';
+            input.style.opacity = '0';
+            document.body.appendChild(input);
+            input.select();
+            document.execCommand('copy');
+            document.body.removeChild(input);
+            onSuccess();
+          } catch (err) {
+            showToast(`IP сервера: ${SERVER_IP}`);
+          }
+        };
+
+        if (navigator.clipboard && window.isSecureContext) {
+          navigator.clipboard.writeText(SERVER_IP).then(onSuccess).catch(fallbackCopy);
+        } else {
+          fallbackCopy();
+        }
+      }
+
+      const copyIpBtn = document.getElementById('copy-ip-btn');
+      if (copyIpBtn) copyIpBtn.addEventListener('click', copyServerIP);
+
+      /**
+       * Переключатель акцентного цвета с сохранением в localStorage
+       */
+      const accentButtons = document.querySelectorAll('.accent-btn');
+      const root = document.documentElement;
+
+      function applyAccent(btn, save = true) {
+        const name = btn.getAttribute('data-accent');
+        const rgb = btn.getAttribute('data-rgb');
+        const hex = btn.getAttribute('data-hex');
+        if (!rgb || !hex) return;
+
+        root.style.setProperty('--accent-rgb', rgb);
+        root.style.setProperty('--accent-hex', hex);
+
+        accentButtons.forEach((el) => {
+          el.classList.remove('ring-2', 'ring-white', 'ring-offset-2', 'ring-offset-surface', 'opacity-100');
+          el.classList.add('opacity-80');
+        });
+
+        btn.classList.remove('opacity-80');
+        btn.classList.add('opacity-100', 'ring-2', 'ring-white', 'ring-offset-2', 'ring-offset-surface');
+
+        if (save && name) {
+          try {
+            localStorage.setItem(ACCENT_STORAGE_KEY, name);
+          } catch (e) {
+            // Игнорируем ограничения хранилища
+          }
+        }
+      }
+
+      accentButtons.forEach((btn) => {
+        btn.addEventListener('click', () => applyAccent(btn, true));
+      });
+
+      try {
+        const savedAccent = localStorage.getItem(ACCENT_STORAGE_KEY);
+        if (savedAccent) {
+          const matchedBtn = document.querySelector(`.accent-btn[data-accent="${savedAccent}"]`);
+          if (matchedBtn) applyAccent(matchedBtn, false);
+        }
+      } catch (e) {
+        // Игнорируем ограничения хранилища
+      }
+
+      /**
+       * Переключение 3 вкладок магазина: Привилегии / Услуги / Кейсы и ключи
+       */
+      const tabs = [
+        { btn: document.getElementById('tab-ranks'), panel: document.getElementById('panel-ranks'), display: 'block' },
+        { btn: document.getElementById('tab-services'), panel: document.getElementById('panel-services'), display: 'grid' },
+        { btn: document.getElementById('tab-cases'), panel: document.getElementById('panel-cases'), display: 'grid' },
+      ];
+
+      function activateShopTab(targetIndex) {
+        tabs.forEach((item, idx) => {
+          const isActive = idx === targetIndex;
+          if (!item.btn || !item.panel) return;
+          item.btn.setAttribute('aria-selected', String(isActive));
+
+          if (isActive) {
+            item.btn.className = 'tab-btn shrink-0 rounded-xl bg-accent px-4 py-2 text-sm font-semibold text-white shadow transition-all';
+            item.panel.classList.remove('hidden');
+            if (item.display === 'grid') item.panel.classList.add('grid');
+          } else {
+            item.btn.className = 'tab-btn shrink-0 rounded-xl px-4 py-2 text-sm font-semibold text-zinc-400 transition-all hover:text-white';
+            item.panel.classList.add('hidden');
+            item.panel.classList.remove('grid');
+          }
+        });
+      }
+
+      tabs.forEach((item, idx) => {
+        if (item.btn) {
+          item.btn.addEventListener('click', () => activateShopTab(idx));
+        }
+      });
+
+      /**
+       * Раскрытие сравнительной таблицы привилегий
+       */
+      const toggleCompareBtn = document.getElementById('toggle-compare-btn');
+      const toggleCompareLabel = document.getElementById('toggle-compare-label');
+      const toggleCompareIcon = document.getElementById('toggle-compare-icon');
+      const compareTableWrap = document.getElementById('compare-table-wrap');
+
+      if (toggleCompareBtn && compareTableWrap) {
+        toggleCompareBtn.addEventListener('click', () => {
+          const isHidden = compareTableWrap.classList.contains('hidden');
+          compareTableWrap.classList.toggle('hidden');
+          toggleCompareBtn.setAttribute('aria-expanded', String(isHidden));
+          if (toggleCompareLabel) {
+            toggleCompareLabel.textContent = isHidden ? 'Скрыть сравнение привилегий' : 'Сравнить все привилегии';
+          }
+          if (toggleCompareIcon) {
+            toggleCompareIcon.style.transform = isHidden ? 'rotate(180deg)' : 'rotate(0deg)';
+          }
+        });
+      }
+
+      /**
+       * Студия игрока 1: Живой предпросмотр ника и префикса в чате
+       */
+      const previewNickInput = document.getElementById('preview-nick');
+      const previewRankSelect = document.getElementById('preview-rank');
+      const chatPrefix = document.getElementById('chat-prefix');
+      const chatNick = document.getElementById('chat-nick');
+      const chatMessage = document.getElementById('chat-message');
+
+      function updateChatPreview() {
+        if (!previewRankSelect || !chatPrefix || !chatNick) return;
+        const selectedOption = previewRankSelect.options[previewRankSelect.selectedIndex];
+        const rankName = selectedOption ? selectedOption.value : 'Мифический';
+        const colorClass = selectedOption ? selectedOption.getAttribute('data-color') : 'text-violet-400';
+        const msgClass = selectedOption ? selectedOption.getAttribute('data-msg') : 'text-white';
+        const rawNick = previewNickInput && previewNickInput.value.trim() ? previewNickInput.value.trim() : 'Alex_Play';
+
+        chatPrefix.textContent = `[${rankName}]`;
+        chatPrefix.className = `font-bold ${colorClass}`;
+        chatNick.textContent = rawNick;
+        if (chatMessage) chatMessage.className = msgClass;
+      }
+
+      if (previewNickInput) previewNickInput.addEventListener('input', updateChatPreview);
+      if (previewRankSelect) previewRankSelect.addEventListener('change', updateChatPreview);
+
+      /**
+       * Студия игрока 2: Калькулятор доплаты за апгрейд привилегии
+       */
+      const upgradeFromSelect = document.getElementById('upgrade-from');
+      const upgradeToSelect = document.getElementById('upgrade-to');
+      const upgradeDiscountEl = document.getElementById('upgrade-discount');
+      const upgradeTotalEl = document.getElementById('upgrade-total');
+      const upgradeBuyBtn = document.getElementById('upgrade-buy-btn');
+
+      let currentUpgradeOrder = {
+        name: 'Апгрейд до «Мифический»',
+        price: 550,
+        type: 'Апгрейд привилегии • Навсегда',
+      };
+
+      function recalculateUpgrade() {
+        if (!upgradeFromSelect || !upgradeToSelect || !upgradeDiscountEl || !upgradeTotalEl || !upgradeBuyBtn) return;
+
+        const fromPrice = parseInt(upgradeFromSelect.value, 10) || 0;
+        let toPrice = parseInt(upgradeToSelect.value, 10) || 699;
+
+        // Если выбранный целевой ранг дешевле или равен текущему, автоматически переключаем на следующий доступный
+        if (toPrice <= fromPrice) {
+          for (let i = 0; i < upgradeToSelect.options.length; i++) {
+            const optVal = parseInt(upgradeToSelect.options[i].value, 10) || 0;
+            if (optVal > fromPrice) {
+              upgradeToSelect.selectedIndex = i;
+              toPrice = optVal;
+              break;
+            }
+          }
+        }
+
+        const targetOption = upgradeToSelect.options[upgradeToSelect.selectedIndex];
+        const targetName = targetOption ? targetOption.getAttribute('data-name') : 'Мифический';
+        const appliedDiscount = Math.min(fromPrice, Math.max(0, toPrice - 50));
+        const finalDiff = Math.max(50, toPrice - appliedDiscount);
+
+        upgradeDiscountEl.textContent = `-${appliedDiscount} ₽`;
+        upgradeTotalEl.textContent = `${finalDiff} ₽`;
+        upgradeBuyBtn.textContent = `Оформить апгрейд за ${finalDiff} ₽`;
+
+        currentUpgradeOrder = {
+          name: `Апгрейд до «${targetName}»`,
+          price: finalDiff,
+          type: 'Апгрейд привилегии • Навсегда',
+        };
+      }
+
+      if (upgradeFromSelect) upgradeFromSelect.addEventListener('change', recalculateUpgrade);
+      if (upgradeToSelect) upgradeToSelect.addEventListener('change', recalculateUpgrade);
+      recalculateUpgrade();
+
+      /**
+       * Интерактивный симулятор открытия «Кейса с реликвиями»
+       */
+      const rouletteTrack = document.getElementById('roulette-track');
+      const spinCaseBtn = document.getElementById('spin-case-btn');
+      const rouletteResult = document.getElementById('roulette-result');
+      let isSpinning = false;
+
+      const RELIC_DROPS = [
+        { name: '2500 Монет', rarity: 'Обычная', border: 'border-zinc-500/40', text: 'text-zinc-300', badge: 'bg-zinc-500/15', icon: '🪙' },
+        { name: 'Незеритовый слиток ×2', rarity: 'Редкая', border: 'border-sky-500/50', text: 'text-sky-400', badge: 'bg-sky-500/15', icon: '🧱' },
+        { name: 'Тотем бессмертия', rarity: 'Редкая', border: 'border-sky-500/50', text: 'text-sky-400', badge: 'bg-sky-500/15', icon: '🗿' },
+        { name: 'Книга «Починка»', rarity: 'Эпическая', border: 'border-violet-500/60', text: 'text-violet-400', badge: 'bg-violet-500/15', icon: '📘' },
+        { name: 'Элитры исследователя', rarity: 'Эпическая', border: 'border-violet-500/60', text: 'text-violet-400', badge: 'bg-violet-500/15', icon: '🪽' },
+        { name: 'Маяк + 16 алмазов', rarity: 'Реликвия', border: 'border-amber-400/75', text: 'text-amber-400', badge: 'bg-amber-500/20', icon: '💎' },
+        { name: 'Ключ реликвий ×2', rarity: 'Реликвия', border: 'border-amber-400/75', text: 'text-amber-400', badge: 'bg-amber-500/20', icon: '🗝️' },
+      ];
+
+      function buildRouletteCards(items) {
+        if (!rouletteTrack) return;
+        rouletteTrack.innerHTML = items
+          .map(
+            (drop) => `
+            <div class="flex h-28 w-36 shrink-0 flex-col items-center justify-center rounded-2xl border ${drop.border} bg-surface/95 p-3 text-center">
+              <div class="text-2xl">${drop.icon}</div>
+              <div class="mt-1.5 line-clamp-1 text-xs font-bold text-white">${drop.name}</div>
+              <span class="mt-1 rounded-md ${drop.badge} px-2 py-0.5 font-mono text-[10px] font-semibold ${drop.text}">
+                ${drop.rarity}
+              </span>
+            </div>
+          `
+          )
+          .join('');
+      }
+
+      // Первичная отрисовка ленты
+      if (rouletteTrack) {
+        const initialList = Array.from({ length: 14 }, (_, i) => RELIC_DROPS[i % RELIC_DROPS.length]);
+        buildRouletteCards(initialList);
+      }
+
+      if (spinCaseBtn && rouletteTrack) {
+        spinCaseBtn.addEventListener('click', () => {
+          if (isSpinning) return;
+          isSpinning = true;
+          spinCaseBtn.disabled = true;
+          spinCaseBtn.classList.add('opacity-60');
+
+          const totalCards = 36;
+          const winIndex = 28;
+          const sequence = Array.from({ length: totalCards }, () => {
+            return RELIC_DROPS[Math.floor(Math.random() * RELIC_DROPS.length)];
+          });
+          const winningItem = sequence[winIndex];
+
+          rouletteTrack.style.transition = 'none';
+          rouletteTrack.style.transform = 'translateX(0px)';
+          buildRouletteCards(sequence);
+
+          // Принудительный reflow перед стартом анимации
+          void rouletteTrack.offsetWidth;
+
+          const cardStep = 156; // 144px ширина карточки (w-36) + 12px gap (gap-3)
+          const containerWidth = rouletteTrack.parentElement ? rouletteTrack.parentElement.clientWidth : 600;
+          const jitter = Math.floor(Math.random() * 44) - 22;
+          const targetOffset = winIndex * cardStep + 72 + 16 - containerWidth / 2 + jitter;
+
+          rouletteTrack.style.transition = 'transform 3.4s cubic-bezier(0.12, 0.85, 0.22, 1)';
+          rouletteTrack.style.transform = `translateX(-${Math.max(0, targetOffset)}px)`;
+
+          if (rouletteResult) {
+            rouletteResult.innerHTML = `<span class="text-zinc-400">Открываем сундук реликвий...</span>`;
+          }
+
+          setTimeout(() => {
+            isSpinning = false;
+            spinCaseBtn.disabled = false;
+            spinCaseBtn.classList.remove('opacity-60');
+            if (rouletteResult) {
+              rouletteResult.innerHTML = `Выпала награда: <strong class="text-white">${winningItem.icon} ${winningItem.name}</strong> <span class="font-mono text-xs ${winningItem.text}">(${winningItem.rarity})</span>`;
+            }
+          }, 3500);
+        });
+      }
+
+      /**
+       * Интерактивный аккордеон FAQ (все пункты закрыты по умолчанию;
+       * при открытии одного вопроса остальные автоматически закрываются)
+       */
+      const faqItems = document.querySelectorAll('.faq-item');
+      const faqToggles = document.querySelectorAll('.faq-toggle');
+      faqToggles.forEach((toggle) => {
+        toggle.addEventListener('click', () => {
+          const currentItem = toggle.closest('.faq-item');
+          if (!currentItem) return;
+          const willOpen = currentItem.getAttribute('data-open') !== 'true';
+
+          faqItems.forEach((item) => {
+            item.setAttribute('data-open', 'false');
+            const btn = item.querySelector('.faq-toggle');
+            if (btn) btn.setAttribute('aria-expanded', 'false');
+          });
+
+          if (willOpen) {
+            currentItem.setAttribute('data-open', 'true');
+            toggle.setAttribute('aria-expanded', 'true');
+          }
+        });
+      });
+
+      /**
+       * Модальное окно инструкции «Как начать играть»
+       */
+      const guideModal = document.getElementById('guide-modal');
+      const guideCard = document.getElementById('guide-card');
+      const openGuideBtn = document.getElementById('open-guide-btn');
+      const closeGuideBtn = document.getElementById('close-guide-btn');
+      const guideDoneBtn = document.getElementById('guide-done-btn');
+      const guideCopyIpBtn = document.getElementById('guide-copy-ip');
+
+      function openGuideModal() {
+        if (!guideModal || !guideCard) return;
+        guideModal.classList.remove('hidden');
+        guideModal.classList.add('flex');
+        requestAnimationFrame(() => {
+          guideCard.classList.remove('scale-95', 'opacity-0');
+          guideCard.classList.add('scale-100', 'opacity-100');
+        });
+      }
+
+      function closeGuideModal() {
+        if (!guideModal || !guideCard) return;
+        guideCard.classList.remove('scale-100', 'opacity-100');
+        guideCard.classList.add('scale-95', 'opacity-0');
+        setTimeout(() => {
+          guideModal.classList.add('hidden');
+          guideModal.classList.remove('flex');
+        }, 180);
+      }
+
+      if (openGuideBtn) openGuideBtn.addEventListener('click', openGuideModal);
+      if (closeGuideBtn) closeGuideBtn.addEventListener('click', closeGuideModal);
+      if (guideDoneBtn) guideDoneBtn.addEventListener('click', closeGuideModal);
+      if (guideCopyIpBtn) {
+        guideCopyIpBtn.addEventListener('click', () => {
+          copyServerIP();
+          closeGuideModal();
+        });
+      }
+      if (guideModal) {
+        guideModal.addEventListener('click', (e) => {
+          if (e.target === guideModal) closeGuideModal();
+        });
+      }
+
+      /**
+       * Продвинутое модальное окно оформления заказа (с промокодами и выбором способа оплаты)
+       */
+      const modal = document.getElementById('checkout-modal');
+      const modalCard = document.getElementById('checkout-card');
+      const closeModalBtn = document.getElementById('close-modal-btn');
+      const doneModalBtn = document.getElementById('done-modal-btn');
+      const checkoutForm = document.getElementById('checkout-form');
+      const formView = document.getElementById('checkout-form-view');
+      const successView = document.getElementById('checkout-success-view');
+      const nickInput = document.getElementById('mc-nickname');
+      const nickError = document.getElementById('nickname-error');
+      const promoInput = document.getElementById('promo-input');
+      const applyPromoBtn = document.getElementById('apply-promo-btn');
+      const promoFeedback = document.getElementById('promo-feedback');
+      const headerOrderBtn = document.getElementById('header-order-btn');
+
+      const PROMO_CODES = {
+        NEVER10: 0.1,
+        START15: 0.15,
+      };
+
+      let currentOrder = {
+        name: 'Мифический',
+        basePrice: 699,
+        finalPrice: 699,
+        type: 'Привилегия • Навсегда',
+        promoPercent: 0,
+        payMethod: 'СБП',
+      };
+
+      function refreshOrderPricing() {
+        const discountAmount = Math.round(currentOrder.basePrice * currentOrder.promoPercent);
+        currentOrder.finalPrice = Math.max(1, currentOrder.basePrice - discountAmount);
+
+        const summaryPrice = document.getElementById('summary-price');
+        const summaryOldPrice = document.getElementById('summary-old-price');
+        const summaryTotal = document.getElementById('summary-total');
+
+        if (summaryPrice) summaryPrice.textContent = `${currentOrder.finalPrice} ₽`;
+        if (summaryTotal) summaryTotal.textContent = `${currentOrder.finalPrice} ₽`;
+
+        if (summaryOldPrice) {
+          if (currentOrder.promoPercent > 0) {
+            summaryOldPrice.textContent = `${currentOrder.basePrice} ₽`;
+            summaryOldPrice.classList.remove('hidden');
+          } else {
+            summaryOldPrice.classList.add('hidden');
+          }
+        }
+      }
+
+      function openModal(orderData) {
+        const parsedBase = parseInt(orderData.price, 10) || 699;
+        currentOrder = {
+          name: orderData.name || 'Мифический',
+          basePrice: parsedBase,
+          finalPrice: parsedBase,
+          type: orderData.type || 'Товар',
+          promoPercent: 0,
+          payMethod: currentOrder.payMethod || 'СБП',
+        };
+
+        const summaryItem = document.getElementById('summary-item');
+        const summaryType = document.getElementById('summary-type');
+
+        if (summaryItem) summaryItem.textContent = currentOrder.name;
+        if (summaryType) summaryType.textContent = currentOrder.type;
+        if (promoInput) promoInput.value = '';
+        if (promoFeedback) promoFeedback.classList.add('hidden');
+
+        refreshOrderPricing();
+
+        if (formView && successView) {
+          formView.classList.remove('hidden');
+          successView.classList.add('hidden');
+        }
+        if (nickError) nickError.classList.add('hidden');
+        if (nickInput) nickInput.value = '';
+
+        if (modal && modalCard) {
+          modal.classList.remove('hidden');
+          modal.classList.add('flex');
+          requestAnimationFrame(() => {
+            modalCard.classList.remove('scale-95', 'opacity-0');
+            modalCard.classList.add('scale-100', 'opacity-100');
+            if (nickInput) nickInput.focus();
+          });
+        }
+      }
+
+      function closeModal() {
+        if (!modal || !modalCard) return;
+        modalCard.classList.remove('scale-100', 'opacity-100');
+        modalCard.classList.add('scale-95', 'opacity-0');
+        setTimeout(() => {
+          modal.classList.add('hidden');
+          modal.classList.remove('flex');
+        }, 180);
+      }
+
+      document.querySelectorAll('.buy-trigger').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          openModal({
+            name: btn.getAttribute('data-buy-name') || 'Привилегия',
+            price: btn.getAttribute('data-buy-price') || '149',
+            type: btn.getAttribute('data-buy-type') || 'Товар',
+          });
+        });
+      });
+
+      if (upgradeBuyBtn) {
+        upgradeBuyBtn.addEventListener('click', () => {
+          openModal(currentUpgradeOrder);
+        });
+      }
+
+      if (headerOrderBtn) {
+        headerOrderBtn.addEventListener('click', () => {
+          openModal({
+            name: 'Мифический',
+            price: 699,
+            type: 'Привилегия • Навсегда',
+          });
+        });
+      }
+
+      // Применение промокода
+      if (applyPromoBtn && promoInput && promoFeedback) {
+        applyPromoBtn.addEventListener('click', () => {
+          const code = promoInput.value.trim().toUpperCase();
+          promoFeedback.classList.remove('hidden', 'text-emerald-400', 'text-rose-400');
+
+          if (PROMO_CODES[code]) {
+            currentOrder.promoPercent = PROMO_CODES[code];
+            refreshOrderPricing();
+            promoFeedback.textContent = `Промокод ${code} применён: скидка ${Math.round(PROMO_CODES[code] * 100)}%!`;
+            promoFeedback.classList.add('text-emerald-400');
+          } else {
+            currentOrder.promoPercent = 0;
+            refreshOrderPricing();
+            promoFeedback.textContent = 'Промокод не найден. Попробуйте NEVER10 или START15.';
+            promoFeedback.classList.add('text-rose-400');
+          }
+        });
+      }
+
+      // Выбор способа оплаты
+      const payMethodButtons = document.querySelectorAll('.pay-method-btn');
+      const summaryPayMethod = document.getElementById('summary-pay-method');
+
+      payMethodButtons.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const method = btn.getAttribute('data-pay') || 'СБП';
+          currentOrder.payMethod = method;
+          if (summaryPayMethod) summaryPayMethod.textContent = method;
+
+          payMethodButtons.forEach((el) => {
+            el.className = 'pay-method-btn rounded-xl border border-white/10 bg-obsidian px-2.5 py-2.5 text-center text-xs font-semibold text-zinc-400 transition-all hover:text-white';
+          });
+          btn.className = 'pay-method-btn rounded-xl border border-accent-border bg-accent-soft px-2.5 py-2.5 text-center text-xs font-semibold text-white transition-all';
+        });
+      });
+
+      if (closeModalBtn) closeModalBtn.addEventListener('click', closeModal);
+      if (doneModalBtn) doneModalBtn.addEventListener('click', closeModal);
+
+      if (modal) {
+        modal.addEventListener('click', (e) => {
+          if (e.target === modal) closeModal();
+        });
+      }
+
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+          if (modal && !modal.classList.contains('hidden')) closeModal();
+          if (guideModal && !guideModal.classList.contains('hidden')) closeGuideModal();
+        }
+      });
+
+      if (checkoutForm) {
+        checkoutForm.addEventListener('submit', (e) => {
+          e.preventDefault();
+          const rawNick = nickInput ? nickInput.value.trim() : '';
+          const validNickRegex = /^[a-zA-Z0-9_]{3,16}$/;
+
+          if (!validNickRegex.test(rawNick)) {
+            if (nickError) nickError.classList.remove('hidden');
+            if (nickInput) nickInput.focus();
+            return;
+          }
+
+          if (nickError) nickError.classList.add('hidden');
+
+          const orderNum = Math.floor(1000 + Math.random() * 9000);
+          const receiptId = document.getElementById('receipt-id');
+          const receiptNick = document.getElementById('receipt-nick');
+          const receiptItem = document.getElementById('receipt-item');
+          const receiptPay = document.getElementById('receipt-pay');
+          const receiptPrice = document.getElementById('receipt-price');
+
+          if (receiptId) receiptId.textContent = `#NA-${orderNum}`;
+          if (receiptNick) receiptNick.textContent = rawNick;
+          if (receiptItem) receiptItem.textContent = currentOrder.name;
+          if (receiptPay) receiptPay.textContent = currentOrder.payMethod;
+          if (receiptPrice) receiptPrice.textContent = `${currentOrder.finalPrice} ₽`;
+
+          if (formView && successView) {
+            formView.classList.add('hidden');
+            successView.classList.remove('hidden');
+          }
+        });
+      }
+
+      /**
+       * Плавное появление секций при прокрутке (IntersectionObserver)
+       */
+      const revealEls = document.querySelectorAll('.reveal');
+      if ('IntersectionObserver' in window) {
+        const observer = new IntersectionObserver(
+          (entries) => {
+            entries.forEach((entry) => {
+              if (entry.isIntersecting) {
+                entry.target.classList.add('is-visible');
+                observer.unobserve(entry.target);
+              }
+            });
+          },
+          { threshold: 0.1 }
+        );
+        revealEls.forEach((el) => observer.observe(el));
+      } else {
+        revealEls.forEach((el) => el.classList.add('is-visible'));
+      }
+    })();
+  </script>
+</body>
+</html>
+```
